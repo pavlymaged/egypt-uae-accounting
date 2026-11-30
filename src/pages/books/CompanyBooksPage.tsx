@@ -5,7 +5,7 @@ import { Alert, PageHeader, Spinner } from '../../components/ui/Feedback';
 import type { TranslationKey } from '../../i18n/en';
 import { useI18n } from '../../i18n/I18nProvider';
 import { supabase } from '../../lib/supabase';
-import type { Company } from '../../types';
+import { canSeeOffice, type Company, type CompanyMembership } from '../../types';
 import { NotFoundPage } from '../NotFoundPage';
 import { BookPanel, type BookSection } from './BookPanel';
 import { memberBooksAccess, type BooksAccess, type MemberSwitches } from './books';
@@ -25,18 +25,21 @@ const TITLES: Record<BookSection, { title: TranslationKey; subtitle: Translation
   engineers: { title: 'nav.engineers', subtitle: 'engineers.subtitle' },
   fees: { title: 'nav.feeCharges', subtitle: 'feeCharges.subtitle' },
   months: { title: 'nav.months', subtitle: 'months.subtitle' },
+  office: { title: 'nav.office', subtitle: 'office.subtitle' },
 };
 
-function allowedMember(role: string | undefined, reviewer: boolean, section: BookSection): boolean {
+function allowedMember(membership: CompanyMembership, section: BookSection): boolean {
+  const { role } = membership;
+  if (section === 'office') return canSeeOffice(membership);
   if (section === 'engineers') return role === 'owner';
-  if (section === 'claims') return role === 'owner' || (role === 'bookkeeper' && reviewer);
+  if (section === 'claims') return role === 'owner' || (role === 'bookkeeper' && membership.can_review_claims === true);
   return role === 'owner' || role === 'bookkeeper';
 }
 
 export function CompanyBooksPage({ section }: { section: BookSection }) {
   const { t } = useI18n();
   const { identity, activeCompany, session } = useSession();
-  const membership = identity?.kind === 'company' && activeCompany && allowedMember(activeCompany.role, activeCompany.can_review_claims === true, section) ? activeCompany : null;
+  const membership = identity?.kind === 'company' && activeCompany && allowedMember(activeCompany, section) ? activeCompany : null;
   const userId = session?.user.id;
   const [access, setAccess] = useState<BooksAccess | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'notFound'>('loading');

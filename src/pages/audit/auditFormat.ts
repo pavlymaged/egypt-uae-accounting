@@ -46,6 +46,9 @@ export const AUDIT_ENTITIES = [
   'quotations',
   'quotation_revisions',
   'vendor_payments',
+  'partners',
+  'office_incomes',
+  'partner_distributions',
 ] as const;
 
 type T = (key: TranslationKey, vars?: Record<string, string | number>) => string;

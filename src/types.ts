@@ -52,8 +52,13 @@ export interface CompanyMembership {
   role: CompanyRole;
   full_name: string;
   can_review_claims: boolean;
+  can_view_reports: boolean;
+  can_view_cash: boolean;
   company: Pick<Company, 'id' | 'code' | 'name' | 'status'>;
 }
+
+export const canSeeOffice = (m: CompanyMembership | null | undefined) =>
+  !!m && (m.role === 'owner' || (m.role === 'bookkeeper' && (m.can_view_reports === true || m.can_view_cash === true)));
 
 export const PERMISSIONS = [
   'can_record',

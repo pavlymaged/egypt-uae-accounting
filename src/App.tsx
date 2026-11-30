@@ -121,6 +121,7 @@ function AppRoutes() {
             <Route path="my-custody" element={<MyCustodyPage />} />
             <Route path="fee-charges" element={<CompanyBooksPage key="fees" section="fees" />} />
             <Route path="months" element={<CompanyBooksPage key="months" section="months" />} />
+            <Route path="office" element={<CompanyBooksPage key="office" section="office" />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

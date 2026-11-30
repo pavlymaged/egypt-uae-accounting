@@ -24,7 +24,7 @@ export function EntryStatusBadge({ status }: { status: EntryStatus }) {
   return <Badge tone={STATUS_TONE[status]}>{t(STATUS_LABEL[status])}</Badge>;
 }
 
-export type EntryKind = 'payment' | 'feeCharge' | 'expense' | 'transfer' | 'vendorPayment';
+export type EntryKind = 'payment' | 'feeCharge' | 'expense' | 'transfer' | 'vendorPayment' | 'officeIncome' | 'distribution';
 
 const TEXT: Record<EntryKind, Record<'submitted' | 'posted' | 'rejected' | 'reversed' | 'rejectTitle' | 'reverseTitle' | 'discardTitle' | 'discardBody', TranslationKey>> = {
   payment: {
@@ -76,6 +76,26 @@ const TEXT: Record<EntryKind, Record<'submitted' | 'posted' | 'rejected' | 'reve
     reverseTitle: 'vendorPayments.reverseTitle',
     discardTitle: 'vendorPayments.discardTitle',
     discardBody: 'vendorPayments.discardBody',
+  },
+  officeIncome: {
+    submitted: 'officeIncome.done.submitted',
+    posted: 'officeIncome.done.posted',
+    rejected: 'officeIncome.done.rejected',
+    reversed: 'officeIncome.done.reversed',
+    rejectTitle: 'officeIncome.rejectTitle',
+    reverseTitle: 'officeIncome.reverseTitle',
+    discardTitle: 'officeIncome.discardTitle',
+    discardBody: 'officeIncome.discardBody',
+  },
+  distribution: {
+    submitted: 'distributions.done.submitted',
+    posted: 'distributions.done.posted',
+    rejected: 'distributions.done.rejected',
+    reversed: 'distributions.done.reversed',
+    rejectTitle: 'distributions.rejectTitle',
+    reverseTitle: 'distributions.reverseTitle',
+    discardTitle: 'distributions.discardTitle',
+    discardBody: 'distributions.discardBody',
   },
 };
 

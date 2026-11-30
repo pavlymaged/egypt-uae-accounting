@@ -6,6 +6,7 @@ import { ClientsPanel } from './ClientsPanel';
 import { ExpensesPanel } from './expenses/ExpensesPanel';
 import { FeeChargesPanel } from './fees/FeeChargesPanel';
 import { MonthsPanel } from './MonthsPanel';
+import { OfficePanel } from './office/OfficePanel';
 import { PaymentsPanel } from './payments/PaymentsPanel';
 import { ProjectsPanel } from './ProjectsPanel';
 import { QuotationsPanel } from './quotations/QuotationsPanel';
@@ -14,7 +15,7 @@ import { VendorBalancesPanel, type VendorPaymentsHref } from './vendorPayments/V
 import { VendorPaymentsPanel } from './vendorPayments/VendorPaymentsPanel';
 import { VendorsPanel } from './vendors/VendorsPanel';
 
-export type BookSection = 'projects' | 'clients' | 'cash' | 'payments' | 'expenses' | 'vendors' | 'quotations' | 'vendorPayments' | 'vendorBalances' | 'transfers' | 'claims' | 'engineers' | 'fees' | 'months';
+export type BookSection = 'projects' | 'clients' | 'cash' | 'payments' | 'expenses' | 'vendors' | 'quotations' | 'vendorPayments' | 'vendorBalances' | 'transfers' | 'claims' | 'engineers' | 'fees' | 'months' | 'office';
 
 /** `routed` is the member menu (one page per section); otherwise the sections are tabs on a company page. */
 export function BookPanel({ section, access, routed = false }: { section: BookSection; access: BooksAccess; routed?: boolean }) {
@@ -40,5 +41,6 @@ export function BookPanel({ section, access, routed = false }: { section: BookSe
   if (section === 'engineers') return <EngineersPanel access={access} />;
   if (section === 'fees') return <FeeChargesPanel access={access} />;
   if (section === 'months') return <MonthsPanel access={access} />;
+  if (section === 'office') return <OfficePanel access={access} />;
   return <CashAccountsPanel access={access} />;
 }

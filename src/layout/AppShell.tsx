@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { Brand } from '../pages/auth/AuthLayout';
 import { SupportBanner } from '../support/SupportBanner';
 import { SupportSessionProvider } from '../support/SupportSessionProvider';
-import { isPlatformAdmin } from '../types';
+import { canSeeOffice, isPlatformAdmin } from '../types';
 
 interface NavItem {
   to: string;
@@ -61,15 +61,17 @@ function useNavItems(): NavItem[] {
     { to: '/cash-accounts', label: 'nav.cashAccounts', icon: <Landmark className="h-5 w-5" /> },
     { to: '/months', label: 'nav.months', icon: <CalendarCheck className="h-5 w-5" /> },
   ];
+  const office: NavItem[] = canSeeOffice(activeCompany) ? [{ to: '/office', label: 'nav.office', icon: <Briefcase className="h-5 w-5" /> }] : [];
   if (activeCompany?.role === 'owner') {
     return [
       home,
       ...books,
+      ...office,
       { to: '/users', label: 'nav.users', icon: <UserCog className="h-5 w-5" /> },
       { to: '/activity', label: 'nav.activity', icon: <History className="h-5 w-5" /> },
     ];
   }
-  if (activeCompany?.role === 'bookkeeper') return [home, ...books];
+  if (activeCompany?.role === 'bookkeeper') return [home, ...books, ...office];
   return [home];
 }
 

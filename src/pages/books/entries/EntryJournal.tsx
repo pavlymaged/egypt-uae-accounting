@@ -5,6 +5,7 @@ import { trimZeros } from '../../../lib/decimal';
 import { formatDate } from '../../../lib/dates';
 import { formatNumber } from '../../../lib/money';
 import type { Currency } from '../../../types';
+import { INCOME_TYPE_LABEL } from '../office/office';
 import { sumText, type JournalLine } from './entries';
 
 interface Props {
@@ -59,6 +60,12 @@ function JournalTable({ lines, cashName, itemName, custodyName, baseCurrency }: 
     if (key === 'REV:FX') return t('transfers.journal.fx');
     if (key === 'REV:COMMISSION') return t('vendorPayments.journal.commission');
     if (key === 'EXP:ABSORBED') return t('vendorPayments.journal.absorbed');
+    if (key.startsWith('REV:OFFICE:')) {
+      const type = key.slice('REV:OFFICE:'.length);
+      return t('office.journal.income', { type: INCOME_TYPE_LABEL[type] ? t(INCOME_TYPE_LABEL[type]) : type });
+    }
+    if (key.startsWith('EQ:CAPITAL:')) return t('office.journal.capital', { code: key.slice('EQ:CAPITAL:'.length) });
+    if (key.startsWith('EQ:DISTRIBUTION:')) return t('office.journal.distribution', { code: key.slice('EQ:DISTRIBUTION:'.length) });
     if (key.startsWith('EXP:OFFICE:')) {
       const item = key.slice('EXP:OFFICE:'.length);
       const name = itemName?.get(item);
