@@ -11,6 +11,16 @@ export function isValidAmount(value: string, currency: Currency): boolean {
   return new RegExp(`^\\d{1,13}(\\.\\d{1,${decimals}})?$`).test(value.trim());
 }
 
+const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
+
+// Accepts Arabic-Indic digits and separators, so amounts typed on an Arabic keyboard still read as numbers.
+export function numberText(value: string): string {
+  return value
+    .replace(ARABIC_DIGITS, (d) => String((d.charCodeAt(0) & 0xf) % 10))
+    .replace(/\u066B/g, '.')
+    .replace(/[,\u066C\s]/g, '');
+}
+
 export function normalizeAmount(value: string): string {
   return value.trim().replace(/,/g, '');
 }

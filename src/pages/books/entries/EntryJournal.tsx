@@ -57,6 +57,8 @@ function JournalTable({ lines, cashName, itemName, custodyName, baseCurrency }: 
     if (kind === 'FUND') return t('payments.journal.fund', { code });
     if (key === 'REV:MGMT_FEE') return t('payments.journal.feeRevenue');
     if (key === 'REV:FX') return t('transfers.journal.fx');
+    if (key === 'REV:COMMISSION') return t('vendorPayments.journal.commission');
+    if (key === 'EXP:ABSORBED') return t('vendorPayments.journal.absorbed');
     if (key.startsWith('EXP:OFFICE:')) {
       const item = key.slice('EXP:OFFICE:'.length);
       const name = itemName?.get(item);

@@ -1,6 +1,6 @@
-import { FilePlus2, Pencil, Plus, Store } from 'lucide-react';
+import { FilePlus2, HandCoins, Pencil, Plus, Store } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { Alert, Badge, Card, EmptyState, Spinner } from '../../../components/ui/Feedback';
 import { SelectInput } from '../../../components/ui/Field';
@@ -13,6 +13,9 @@ import type { BooksAccess } from '../books';
 import { ListToolbar } from '../ListToolbar';
 import { NewQuotationDialog } from '../quotations/NewQuotationDialog';
 import { TotalsTriple } from '../quotations/QuotationParts';
+import { isNegativeText, money } from '../transfers/transfers';
+import type { VendorPaymentsHref } from '../vendorPayments/VendorBalancesPanel';
+import { VENDOR_BALANCE_COLUMNS, type VendorBalance } from '../vendorPayments/vendorPayments';
 import { EditVendorDialog } from './EditVendorDialog';
 import { EngageVendorDialog } from './EngageVendorDialog';
 import { ENGAGEMENT_COLUMNS, parseTotals, VENDOR_COLUMNS, type Engagement, type Profession, type ProjectOption, type Vendor } from './vendors';
@@ -22,6 +25,7 @@ interface VendorData {
   vendors: Vendor[];
   projects: ProjectOption[];
   professions: Profession[];
+  balances: Map<string, VendorBalance[]>;
   today: string;
 }
 
@@ -32,15 +36,21 @@ interface Group {
   professions: { key: string; code: number; name: string; rows: Engagement[] }[];
 }
 
-export function VendorsPanel({ access, quotationHref }: { access: BooksAccess; quotationHref: (id: string) => string }) {
+interface PanelProps {
+  access: BooksAccess;
+  quotationHref: (id: string) => string;
+  paymentsHref: VendorPaymentsHref;
+}
+
+export function VendorsPanel(props: PanelProps) {
   return (
     <ScreenErrorBoundary>
-      <VendorsView access={access} quotationHref={quotationHref} />
+      <VendorsView {...props} />
     </ScreenErrorBoundary>
   );
 }
 
-function VendorsView({ access, quotationHref }: { access: BooksAccess; quotationHref: (id: string) => string }) {
+function VendorsView({ access, quotationHref, paymentsHref }: PanelProps) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [data, setData] = useState<VendorData | null>(null);
@@ -64,15 +74,21 @@ function VendorsView({ access, quotationHref }: { access: BooksAccess; quotation
       supabase.from('projects').select('id, code, name, is_operation, is_active').eq('company_id', access.companyId).order('code'),
       supabase.from('item_codes').select('code, name_en, name_ar, scope').eq('is_profession', true).eq('is_active', true).order('code'),
       supabase.from('companies').select('time_zone').eq('id', access.companyId).maybeSingle(),
-    ]).then(([engagements, vendors, projects, professions, company]) => {
+      supabase.from('vendor_balances').select(VENDOR_BALANCE_COLUMNS).eq('company_id', access.companyId).order('currency'),
+    ]).then(([engagements, vendors, projects, professions, company, balances]) => {
       if (cancelled) return;
-      if (engagements.error || vendors.error || projects.error || professions.error || company.error) return setFailed(true);
-      if (!Array.isArray(engagements.data) || !Array.isArray(vendors.data) || !Array.isArray(projects.data) || !Array.isArray(professions.data)) return setFailed(true);
+      if (engagements.error || vendors.error || projects.error || professions.error || company.error || balances.error) return setFailed(true);
+      if (!Array.isArray(engagements.data) || !Array.isArray(vendors.data) || !Array.isArray(projects.data) || !Array.isArray(professions.data) || !Array.isArray(balances.data)) {
+        return setFailed(true);
+      }
+      const byEngagement = new Map<string, VendorBalance[]>();
+      for (const b of balances.data as unknown as VendorBalance[]) byEngagement.set(b.engagement_id, [...(byEngagement.get(b.engagement_id) ?? []), b]);
       setData({
         engagements: engagements.data as unknown as Engagement[],
         vendors: vendors.data as Vendor[],
         projects: projects.data as ProjectOption[],
         professions: professions.data as Profession[],
+        balances: byEngagement,
         today: todayIn(company.data?.time_zone ?? null),
       });
     });
@@ -198,6 +214,9 @@ function VendorsView({ access, quotationHref }: { access: BooksAccess; quotation
                             engagement={e}
                             canEdit={access.canManageVendors && vendorById.has(e.vendor_id)}
                             canQuote={access.canEditQuotations && e.is_active && e.vendor_active}
+                            balances={data.balances.get(e.engagement_id) ?? []}
+                            paymentsLink={paymentsHref(e.engagement_id)}
+                            newPaymentLink={access.canRecord && e.is_active && e.vendor_active ? paymentsHref(e.engagement_id, true) : null}
                             onEdit={() => setEditing(vendorById.get(e.vendor_id) ?? null)}
                             onQuote={() => setQuoteFor(e.engagement_id)}
                           />
@@ -239,11 +258,14 @@ interface RowProps {
   engagement: Engagement;
   canEdit: boolean;
   canQuote: boolean;
+  balances: VendorBalance[];
+  paymentsLink: string;
+  newPaymentLink: string | null;
   onEdit: () => void;
   onQuote: () => void;
 }
 
-function EngagementRow({ engagement: e, canEdit, canQuote, onEdit, onQuote }: RowProps) {
+function EngagementRow({ engagement: e, canEdit, canQuote, balances, paymentsLink, newPaymentLink, onEdit, onQuote }: RowProps) {
   const { t } = useI18n();
   const totals = parseTotals(e.quotation_totals);
   const isActive = e.is_active && e.vendor_active;
@@ -265,11 +287,37 @@ function EngagementRow({ engagement: e, canEdit, canQuote, onEdit, onQuote }: Ro
         ) : (
           totals.map((x) => <TotalsTriple key={x.currency} compact currency={x.currency} client={x.client_total} office={x.office_total} commission={x.commission} />)
         )}
+        {balances.map((b) => (
+          <Link key={b.currency} to={paymentsLink} className="block rounded-md text-sm text-ink-700 transition-colors hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+            <BalanceAmount label={t('vendorBalances.col.vendorBalance')} value={b.vendor_balance} currency={b.currency} />
+            <span className="text-ink-400">{', '}</span>
+            <BalanceAmount label={t('vendorBalances.col.clientBalance')} value={b.client_balance} currency={b.currency} />
+          </Link>
+        ))}
       </div>
       <div className="flex flex-wrap gap-2 lg:justify-end">
         {canEdit && <Button variant="secondary" icon={<Pencil className="h-4 w-4" />} onClick={onEdit}>{t('vendors.edit')}</Button>}
         {canQuote && <Button variant="secondary" icon={<FilePlus2 className="h-4 w-4" />} onClick={onQuote}>{t('quotations.add')}</Button>}
+        {newPaymentLink && (
+          <Link
+            to={newPaymentLink}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-800 shadow-sm transition-colors hover:border-ink-300 hover:bg-ink-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          >
+            <HandCoins className="h-4 w-4" />
+            {t('vendorPayments.add')}
+          </Link>
+        )}
       </div>
     </li>
+  );
+}
+
+function BalanceAmount({ label, value, currency }: { label: string; value: string; currency: VendorBalance['currency'] }) {
+  const negative = isNegativeText(value);
+  return (
+    <span className={negative ? 'text-red-700' : undefined}>
+      {`${label} `}
+      <span dir="ltr" className="font-semibold tabular-nums">{money(value, currency)}</span>
+    </span>
   );
 }

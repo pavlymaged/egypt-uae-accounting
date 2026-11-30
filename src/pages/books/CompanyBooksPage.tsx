@@ -19,6 +19,8 @@ const TITLES: Record<BookSection, { title: TranslationKey; subtitle: Translation
   transfers: { title: 'nav.transfers', subtitle: 'transfers.subtitle' },
   vendors: { title: 'nav.vendors', subtitle: 'vendors.subtitle' },
   quotations: { title: 'nav.quotations', subtitle: 'quotations.subtitle' },
+  vendorPayments: { title: 'nav.vendorPayments', subtitle: 'vendorPayments.subtitle' },
+  vendorBalances: { title: 'nav.vendorBalances', subtitle: 'vendorBalances.subtitle' },
   claims: { title: 'nav.siteClaims', subtitle: 'claims.subtitle' },
   engineers: { title: 'nav.engineers', subtitle: 'engineers.subtitle' },
   fees: { title: 'nav.feeCharges', subtitle: 'feeCharges.subtitle' },

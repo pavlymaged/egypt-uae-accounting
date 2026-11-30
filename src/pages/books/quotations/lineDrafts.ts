@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { numberText } from '../../../lib/money';
 import { supabase } from '../../../lib/supabase';
 import type { Currency } from '../../../types';
 import type { QuotationLine } from './quotations';
@@ -41,15 +42,6 @@ export const fromSaved = (l: QuotationLine): LineDraft => ({
   client_unit: l.client_unit ?? '',
   confirm: l.confirm_below_office === true,
 });
-
-const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
-
-function numberText(value: string): string {
-  return value
-    .replace(ARABIC_DIGITS, (d) => String((d.charCodeAt(0) & 0xf) % 10))
-    .replace(/\u066B/g, '.')
-    .replace(/[,\u066C\s]/g, '');
-}
 
 export function toPayload(lines: LineDraft[], results?: Map<number, LineCheck>) {
   return lines.map((l, i) => {

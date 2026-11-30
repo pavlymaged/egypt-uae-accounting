@@ -24,7 +24,7 @@ export function EntryStatusBadge({ status }: { status: EntryStatus }) {
   return <Badge tone={STATUS_TONE[status]}>{t(STATUS_LABEL[status])}</Badge>;
 }
 
-export type EntryKind = 'payment' | 'feeCharge' | 'expense' | 'transfer';
+export type EntryKind = 'payment' | 'feeCharge' | 'expense' | 'transfer' | 'vendorPayment';
 
 const TEXT: Record<EntryKind, Record<'submitted' | 'posted' | 'rejected' | 'reversed' | 'rejectTitle' | 'reverseTitle' | 'discardTitle' | 'discardBody', TranslationKey>> = {
   payment: {
@@ -66,6 +66,16 @@ const TEXT: Record<EntryKind, Record<'submitted' | 'posted' | 'rejected' | 'reve
     reverseTitle: 'transfers.reverseTitle',
     discardTitle: 'transfers.discardTitle',
     discardBody: 'transfers.discardBody',
+  },
+  vendorPayment: {
+    submitted: 'vendorPayments.done.submitted',
+    posted: 'vendorPayments.done.posted',
+    rejected: 'vendorPayments.done.rejected',
+    reversed: 'vendorPayments.done.reversed',
+    rejectTitle: 'vendorPayments.rejectTitle',
+    reverseTitle: 'vendorPayments.reverseTitle',
+    discardTitle: 'vendorPayments.discardTitle',
+    discardBody: 'vendorPayments.discardBody',
   },
 };
 
