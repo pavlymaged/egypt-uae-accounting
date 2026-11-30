@@ -21,8 +21,9 @@ export function AssignedCompaniesSection({ userId }: { userId: string }) {
     setFailed(false);
     supabase
       .from('staff_assignments')
-      .select('company:companies(id, code, name, status)')
+      .select('company:companies!inner(id, code, name, status)')
       .eq('staff_user_id', userId)
+      .eq('company.is_internal', false)
       .then(({ data, error }) => {
         if (cancelled) return;
         if (error) return setFailed(true);

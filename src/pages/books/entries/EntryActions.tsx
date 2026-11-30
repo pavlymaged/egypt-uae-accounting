@@ -24,7 +24,7 @@ export function EntryStatusBadge({ status }: { status: EntryStatus }) {
   return <Badge tone={STATUS_TONE[status]}>{t(STATUS_LABEL[status])}</Badge>;
 }
 
-export type EntryKind = 'payment' | 'feeCharge' | 'expense' | 'transfer' | 'vendorPayment' | 'officeIncome' | 'distribution';
+export type EntryKind = 'payment' | 'feeCharge' | 'expense' | 'transfer' | 'vendorPayment' | 'officeIncome' | 'distribution' | 'serviceFee' | 'thalathaExpense';
 
 const TEXT: Record<EntryKind, Record<'submitted' | 'posted' | 'rejected' | 'reversed' | 'rejectTitle' | 'reverseTitle' | 'discardTitle' | 'discardBody', TranslationKey>> = {
   payment: {
@@ -96,6 +96,26 @@ const TEXT: Record<EntryKind, Record<'submitted' | 'posted' | 'rejected' | 'reve
     reverseTitle: 'distributions.reverseTitle',
     discardTitle: 'distributions.discardTitle',
     discardBody: 'distributions.discardBody',
+  },
+  serviceFee: {
+    submitted: 'serviceFees.done.submitted',
+    posted: 'serviceFees.done.posted',
+    rejected: 'serviceFees.done.rejected',
+    reversed: 'serviceFees.done.reversed',
+    rejectTitle: 'serviceFees.rejectTitle',
+    reverseTitle: 'serviceFees.reverseTitle',
+    discardTitle: 'serviceFees.discardTitle',
+    discardBody: 'serviceFees.discardBody',
+  },
+  thalathaExpense: {
+    submitted: 'thalathaExpenses.done.submitted',
+    posted: 'thalathaExpenses.done.posted',
+    rejected: 'thalathaExpenses.done.rejected',
+    reversed: 'thalathaExpenses.done.reversed',
+    rejectTitle: 'thalathaExpenses.rejectTitle',
+    reverseTitle: 'thalathaExpenses.reverseTitle',
+    discardTitle: 'thalathaExpenses.discardTitle',
+    discardBody: 'thalathaExpenses.discardBody',
   },
 };
 

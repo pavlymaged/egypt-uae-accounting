@@ -110,6 +110,7 @@ export function CompanyFormPage() {
       .from('companies')
       .select(COMPANY_COLUMNS)
       .eq('id', id)
+      .eq('is_internal', false)
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return;

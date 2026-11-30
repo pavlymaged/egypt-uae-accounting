@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { Brand } from '../pages/auth/AuthLayout';
 import { SupportBanner } from '../support/SupportBanner';
 import { SupportSessionProvider } from '../support/SupportSessionProvider';
+import { ThalathaProvider, useThalatha } from '../pages/thalatha/ThalathaAccess';
 import { canSeeOffice, isPlatformAdmin } from '../types';
 
 interface NavItem {
@@ -18,10 +19,13 @@ interface NavItem {
 
 function useNavItems(): NavItem[] {
   const { identity, activeCompany } = useSession();
+  const thalatha = useThalatha();
   if (identity?.kind === 'staff') {
     if (isPlatformAdmin(identity.staff.staff_role)) {
+      const own: NavItem[] = thalatha.state === 'ready' ? [{ to: '/thalatha', label: 'nav.thalatha', icon: <Landmark className="h-5 w-5" /> }] : [];
       return [
         { to: '/', label: 'nav.dashboard', icon: <LayoutDashboard className="h-5 w-5" /> },
+        ...own,
         { to: '/companies', label: 'nav.companies', icon: <Building2 className="h-5 w-5" /> },
         { to: '/staff', label: 'nav.staff', icon: <Users className="h-5 w-5" /> },
         { to: '/support-sessions', label: 'nav.support', icon: <LifeBuoy className="h-5 w-5" /> },
@@ -167,6 +171,7 @@ export function AppShell() {
 
   return (
     <SupportSessionProvider>
+    <ThalathaProvider>
     <div className="min-h-screen bg-ink-50">
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-ink-200 bg-white lg:block">
         <Sidebar />
@@ -228,6 +233,7 @@ export function AppShell() {
         </main>
       </div>
     </div>
+    </ThalathaProvider>
     </SupportSessionProvider>
   );
 }

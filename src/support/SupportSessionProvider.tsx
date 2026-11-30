@@ -30,7 +30,8 @@ export function SupportSessionProvider({ children }: { children: ReactNode }) {
     }
     const { data, error } = await supabase
       .from('support_sessions')
-      .select(`${SUPPORT_COLUMNS}, company:companies(name, code)`)
+      .select(`${SUPPORT_COLUMNS}, company:companies!inner(name, code)`)
+      .eq('company.is_internal', false)
       .eq('staff_user_id', userId)
       .is('closed_at', null)
       .gt('expires_at', new Date().toISOString())

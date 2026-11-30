@@ -27,6 +27,7 @@ export function OwnerUsersPage() {
       .from('companies')
       .select('id, service_model, status')
       .eq('id', companyId)
+      .eq('is_internal', false)
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return;

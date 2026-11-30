@@ -37,7 +37,8 @@ export function SupportSessionsPage() {
     setFailed(false);
     supabase
       .from('support_sessions')
-      .select(`${SUPPORT_COLUMNS}, staff:staff_members(full_name), company:companies(name, code)`)
+      .select(`${SUPPORT_COLUMNS}, staff:staff_members(full_name), company:companies!inner(name, code)`)
+      .eq('company.is_internal', false)
       .order('opened_at', { ascending: false })
       .limit(200)
       .then(({ data, error }) => {

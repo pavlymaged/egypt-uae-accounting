@@ -68,9 +68,10 @@ async function resolveIdentity(userId: string): Promise<Identity | 'disabled' | 
 
   const memberRes = await supabase
     .from('company_users')
-    .select('company_id, role, full_name, can_review_claims, can_view_reports, can_view_cash, company:companies(id, code, name, status)')
+    .select('company_id, role, full_name, can_review_claims, can_view_reports, can_view_cash, company:companies!inner(id, code, name, status)')
     .eq('user_id', userId)
-    .eq('is_active', true);
+    .eq('is_active', true)
+    .eq('company.is_internal', false);
   if (memberRes.error) return { kind: 'error' };
 
   const memberships = ((memberRes.data ?? []) as unknown as CompanyMembership[])

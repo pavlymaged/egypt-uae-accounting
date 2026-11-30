@@ -25,6 +25,7 @@ export function CompaniesListPage({ mode }: { mode: 'all' | 'mine' }) {
     supabase
       .from('companies')
       .select(COMPANY_COLUMNS)
+      .eq('is_internal', false)
       .order('code')
       .then(({ data, error }) => {
         if (cancelled) return;

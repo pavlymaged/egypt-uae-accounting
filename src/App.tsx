@@ -24,6 +24,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { ReferencePage } from './pages/reference/ReferencePage';
 import { StaffEditPage } from './pages/staff/StaffEditPage';
 import { StaffListPage } from './pages/staff/StaffListPage';
+import { ThalathaPage } from './pages/thalatha/ThalathaPage';
 import { isPlatformAdmin } from './types';
 
 function StaffGate({ admin, children }: { admin: boolean; children: ReactNode }) {
@@ -101,6 +102,7 @@ function AppRoutes() {
             <Route path="support-sessions" element={<StaffGate admin><SupportSessionsPage /></StaffGate>} />
             <Route path="reference" element={<AnyStaffGate><ReferencePage /></AnyStaffGate>} />
             <Route path="audit" element={<StaffGate admin><AuditPage mode="all" /></StaffGate>} />
+            <Route path="thalatha" element={<StaffGate admin><ThalathaPage /></StaffGate>} />
             <Route path="users" element={<OwnerUsersPage />} />
             <Route path="activity" element={<AuditPage mode="company" />} />
             <Route path="projects" element={<CompanyBooksPage key="projects" section="projects" />} />

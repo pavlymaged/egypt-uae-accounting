@@ -14,7 +14,7 @@ interface Counts {
 }
 
 async function loadCounts(staff: StaffMember): Promise<Counts> {
-  const companies = await supabase.from('companies').select('id', { count: 'exact', head: true });
+  const companies = await supabase.from('companies').select('id', { count: 'exact', head: true }).eq('is_internal', false);
   if (companies.error) throw companies.error;
   if (!isPlatformAdmin(staff.staff_role)) return { companies: companies.count ?? 0, staff: null };
   const members = await supabase.from('staff_members').select('user_id', { count: 'exact', head: true });

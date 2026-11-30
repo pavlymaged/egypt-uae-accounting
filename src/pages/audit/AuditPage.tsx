@@ -12,6 +12,8 @@ import { NotFoundPage } from '../NotFoundPage';
 import { ACTION_TONE, AuditDetailPanel } from './AuditDetailPanel';
 import { AUDIT_ACTIONS, AUDIT_ENTITIES, actionLabel, entityLabel, recordName, type AuditEntry } from './auditFormat';
 
+const THALATHA_ENTITIES: ReadonlySet<string> = new Set(['service_fee_receipts', 'thalatha_expenses']);
+
 const PAGE_SIZE = 50;
 
 interface Filters {
@@ -61,6 +63,7 @@ export function AuditPage({ mode }: { mode: 'all' | 'company' }) {
     supabase
       .from('companies')
       .select('id, name, code')
+      .eq('is_internal', false)
       .order('name')
       .then(({ data }) => setCompanies(data ?? []));
   }, [mode]);
@@ -169,7 +172,7 @@ export function AuditPage({ mode }: { mode: 'all' | 'company' }) {
             {(id) => (
               <SelectInput id={id} value={filters.entity} onChange={(e) => setFilter('entity', e.target.value)}>
                 <option value="">{t('audit.allRecords')}</option>
-                {AUDIT_ENTITIES.map((en) => <option key={en} value={en}>{entityLabel(en, t)}</option>)}
+                {AUDIT_ENTITIES.filter((en) => mode === 'all' || !THALATHA_ENTITIES.has(en)).map((en) => <option key={en} value={en}>{entityLabel(en, t)}</option>)}
               </SelectInput>
             )}
           </Field>
