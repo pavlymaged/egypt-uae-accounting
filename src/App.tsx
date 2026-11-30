@@ -122,6 +122,7 @@ function AppRoutes() {
             <Route path="fee-charges" element={<CompanyBooksPage key="fees" section="fees" />} />
             <Route path="months" element={<CompanyBooksPage key="months" section="months" />} />
             <Route path="office" element={<CompanyBooksPage key="office" section="office" />} />
+            <Route path="reports" element={<CompanyBooksPage key="reports" section="reports" />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

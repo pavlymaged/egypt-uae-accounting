@@ -13,6 +13,7 @@ export interface BooksAccess {
   canEditQuotations: boolean;
   canCloseMonth: boolean;
   canReopenMonth: boolean;
+  canExport: boolean;
   currency: Currency;
 }
 
@@ -102,6 +103,7 @@ export function staffBooksAccess(role: StaffRole, company: CompanyRef, support: 
       canEditQuotations: edit,
       canCloseMonth: false,
       canReopenMonth: false,
+      canExport: true,
       currency: company.base_currency,
     };
   }
@@ -118,6 +120,7 @@ export function staffBooksAccess(role: StaffRole, company: CompanyRef, support: 
     canEditQuotations: record,
     canCloseMonth: isPlatformAdmin(role),
     canReopenMonth: role === 'super_admin',
+    canExport: true,
     currency: company.base_currency,
   };
 }
@@ -127,6 +130,7 @@ export interface MemberSwitches {
   can_post: boolean;
   can_manage_vendors: boolean;
   can_edit_quotations: boolean;
+  can_export: boolean;
 }
 
 export function memberBooksAccess(role: CompanyRole, switches: MemberSwitches, company: CompanyRef): BooksAccess {
@@ -146,6 +150,7 @@ export function memberBooksAccess(role: CompanyRole, switches: MemberSwitches, c
     canEditQuotations: owner || (open && role === 'bookkeeper' && switches.can_edit_quotations === true),
     canCloseMonth: isOwner,
     canReopenMonth: isOwner,
+    canExport: role === 'owner' || (role === 'bookkeeper' && switches.can_export === true),
     currency: company.base_currency,
   };
 }

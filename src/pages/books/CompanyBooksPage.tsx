@@ -26,11 +26,12 @@ const TITLES: Record<BookSection, { title: TranslationKey; subtitle: Translation
   fees: { title: 'nav.feeCharges', subtitle: 'feeCharges.subtitle' },
   months: { title: 'nav.months', subtitle: 'months.subtitle' },
   office: { title: 'nav.office', subtitle: 'office.subtitle' },
+  reports: { title: 'nav.reports', subtitle: 'reports.subtitle' },
 };
 
 function allowedMember(membership: CompanyMembership, section: BookSection): boolean {
   const { role } = membership;
-  if (section === 'office') return canSeeOffice(membership);
+  if (section === 'office' || section === 'reports') return canSeeOffice(membership);
   if (section === 'engineers') return role === 'owner';
   if (section === 'claims') return role === 'owner' || (role === 'bookkeeper' && membership.can_review_claims === true);
   return role === 'owner' || role === 'bookkeeper';
@@ -51,7 +52,7 @@ export function CompanyBooksPage({ section }: { section: BookSection }) {
     setState('loading');
     Promise.all([
       supabase.from('companies').select('id, service_model, status, base_currency').eq('id', membership.company_id).maybeSingle(),
-      supabase.from('company_users').select('can_record, can_post, can_manage_vendors, can_edit_quotations').eq('company_id', membership.company_id).eq('user_id', userId).maybeSingle(),
+      supabase.from('company_users').select('can_record, can_post, can_manage_vendors, can_edit_quotations, can_export').eq('company_id', membership.company_id).eq('user_id', userId).maybeSingle(),
     ]).then(([company, me]) => {
       if (cancelled) return;
       if (company.error || me.error) return setState('failed');

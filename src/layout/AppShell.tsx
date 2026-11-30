@@ -1,4 +1,4 @@
-import { ArrowLeftRight, FileText, HandCoins, Scale, Store, BadgePercent, BookOpen, Briefcase, Building2, CalendarCheck, ClipboardCheck, FilePlus2, FolderKanban, HardHat, History, Home, Landmark, LayoutDashboard, LifeBuoy, ListChecks, LogOut, Menu, Receipt, Repeat, ScrollText, ShoppingCart, UserCog, UserRound, Users, Wallet, X } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, FileText, HandCoins, Scale, Store, BadgePercent, BookOpen, Briefcase, Building2, CalendarCheck, ClipboardCheck, FilePlus2, FolderKanban, HardHat, History, Home, Landmark, LayoutDashboard, LifeBuoy, ListChecks, LogOut, Menu, Receipt, Repeat, ScrollText, ShoppingCart, UserCog, UserRound, Users, Wallet, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSession } from '../auth/SessionProvider';
@@ -61,7 +61,12 @@ function useNavItems(): NavItem[] {
     { to: '/cash-accounts', label: 'nav.cashAccounts', icon: <Landmark className="h-5 w-5" /> },
     { to: '/months', label: 'nav.months', icon: <CalendarCheck className="h-5 w-5" /> },
   ];
-  const office: NavItem[] = canSeeOffice(activeCompany) ? [{ to: '/office', label: 'nav.office', icon: <Briefcase className="h-5 w-5" /> }] : [];
+  const office: NavItem[] = canSeeOffice(activeCompany)
+    ? [
+        { to: '/reports', label: 'nav.reports', icon: <BarChart3 className="h-5 w-5" /> },
+        { to: '/office', label: 'nav.office', icon: <Briefcase className="h-5 w-5" /> },
+      ]
+    : [];
   if (activeCompany?.role === 'owner') {
     return [
       home,
