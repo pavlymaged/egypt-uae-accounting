@@ -25,6 +25,17 @@ export function normalizeAmount(value: string): string {
   return value.trim().replace(/,/g, '');
 }
 
+// An amount read back from the database for editing. The database keeps three decimals for every currency ("90.000"),
+// but a two-decimal currency accepts two: drop only the extra zeros. Extra digits that are not zeros stay, so nothing is hidden
+// and the usual check still tells the person.
+export function editableAmount(value: string | null | undefined, currency: Currency): string {
+  const raw = (value ?? '').trim();
+  if (!raw.includes('.')) return raw;
+  const [intPart, frac] = raw.split('.');
+  const decimals = currencyDecimals(currency);
+  return /^0*$/.test(frac.slice(decimals)) ? `${intPart}.${frac.slice(0, decimals)}` : raw;
+}
+
 // Groups the digits by text only. Extra stored digits are kept when they are not zeros, so nothing is hidden.
 export function formatNumber(value: string | null | undefined, currency: Currency): string {
   const decimals = currencyDecimals(currency);

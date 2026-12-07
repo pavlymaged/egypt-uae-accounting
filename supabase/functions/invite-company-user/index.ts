@@ -7,6 +7,8 @@ const corsHeaders = {
 };
 
 const COMPANY_ROLES = ["owner", "bookkeeper", "site_engineer"];
+// A client of the company (the homeowner) gets a login for the read-only portal. It is not a company user.
+const CLIENT_ROLE = "client";
 const SWITCHES = [
   "can_record",
   "can_post",
@@ -69,6 +71,8 @@ Deno.serve(async (req: Request) => {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const fullName = typeof body.full_name === "string" ? body.full_name.trim() : "";
     const role = typeof body.role === "string" ? body.role : "";
+    const clientId = typeof body.client_id === "string" ? body.client_id : "";
+    const isClient = role === CLIENT_ROLE;
     const redirectTo = typeof body.redirect_to === "string" ? body.redirect_to : undefined;
     const method = body.method === undefined ? "invite" : body.method;
 
@@ -83,8 +87,11 @@ Deno.serve(async (req: Request) => {
     if (fullName.length > 200) {
       return fail(400, "invalid_full_name", "Full name: use at most 200 characters.", "full_name");
     }
-    if (!COMPANY_ROLES.includes(role)) {
+    if (!isClient && !COMPANY_ROLES.includes(role)) {
       return fail(400, "invalid_role", "Role: choose one of the listed roles.", "role");
+    }
+    if (isClient && !UUID_RE.test(clientId)) {
+      return fail(400, "invalid_client", "Client: choose a client of this company.", "client_id");
     }
 
     const switches: Record<string, boolean> = {};
@@ -99,10 +106,10 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: allowed, error: checkError } = await userClient.rpc("can_invite_company_user", {
-      p_company: companyId,
-      p_role: role,
-    });
+    // The database decides who may give a login. A client login has its own check; every other role keeps the existing one.
+    const { data: allowed, error: checkError } = isClient
+      ? await userClient.rpc("can_invite_client_user", { p_company: companyId })
+      : await userClient.rpc("can_invite_company_user", { p_company: companyId, p_role: role });
     if (checkError || allowed !== true) return fail(404, "not_found", "Not found");
 
     const temporaryPassword = method === "temporary_password" ? generatePassword() : null;
@@ -128,6 +135,25 @@ Deno.serve(async (req: Request) => {
     }
 
     const userId = created.user.id;
+
+    if (isClient) {
+      // Nothing goes into company_users for a client. The database records the login with the caller's own session,
+      // so it checks the caller once more. If it refuses, the login that was just created is removed again.
+      const { error: registerError } = await userClient.rpc("register_client_user", {
+        p_company: companyId,
+        p_client: clientId,
+        p_user_id: userId,
+        p_full_name: fullName,
+        p_email: email,
+      });
+      if (registerError) {
+        await adminClient.auth.admin.deleteUser(userId);
+        if (registerError.message.trim().toLowerCase() === "not found") return fail(404, "not_found", "Not found");
+        return fail(400, "register_failed", registerError.message);
+      }
+      return reply(200, temporaryPassword ? { user_id: userId, temporary_password: temporaryPassword } : { user_id: userId });
+    }
+
     const { error: insertError } = await userClient.from("company_users").insert({
       company_id: companyId,
       user_id: userId,

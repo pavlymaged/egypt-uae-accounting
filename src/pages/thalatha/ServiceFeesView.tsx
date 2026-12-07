@@ -12,6 +12,7 @@ import { ListToolbar } from '../books/ListToolbar';
 import { EntryActions, EntryStatusBadge } from '../books/entries/EntryActions';
 import { EntryStatusChips, ReturnNote, statusCounts, type StatusFilter } from '../books/entries/EntryListParts';
 import { BALANCE_COLUMNS, money, type BalanceAccount } from '../books/transfers/transfers';
+import { OneItemBar } from '../work/OneItemBar';
 import { ServiceFeeForm } from './ServiceFeeForm';
 import { BASE, monthsLabel, SERVICE_FEE_COLUMNS, type ClientCompany, type ServiceFeeReceipt } from './thalatha';
 
@@ -36,6 +37,8 @@ export function ServiceFeesView({ thalathaId, today }: { thalathaId: string; tod
   const [form, setForm] = useState<{ entry: ServiceFeeReceipt | null; company: string | null } | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const company = params.get('company') ?? '';
+  // My Work opens one item here: the list then shows just that item.
+  const entryId = params.get('entry') ?? '';
 
   useEffect(() => {
     let cancelled = false;
@@ -90,8 +93,8 @@ export function ServiceFeesView({ thalathaId, today }: { thalathaId: string; tod
     );
 
   const scoped = useMemo(
-    () => (data?.rows ?? []).filter((r) => (!company || r.client_company_id === company) && (!from || r.entry_date >= from) && (!to || r.entry_date <= to)),
-    [data, company, from, to],
+    () => (data?.rows ?? []).filter((r) => (!entryId || r.entry_id === entryId) && (!company || r.client_company_id === company) && (!from || r.entry_date >= from) && (!to || r.entry_date <= to)),
+    [data, entryId, company, from, to],
   );
   const counts = useMemo(() => statusCounts(scoped), [scoped]);
   const visible = useMemo(
@@ -132,23 +135,26 @@ export function ServiceFeesView({ thalathaId, today }: { thalathaId: string; tod
       </div>
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-      <EntryStatusChips value={status} counts={counts} onChange={setStatus} />
+      {entryId && <OneItemBar />}
+      {!entryId && <EntryStatusChips value={status} counts={counts} onChange={setStatus} />}
 
       <Card>
-        <ListToolbar query={query} onQuery={setQuery} placeholder={t('serviceFees.search')}>
-          <SelectInput aria-label={t('serviceFees.field.company')} value={company} onChange={(e) => setCompany(e.target.value)} className="w-52">
-            <option value="">{t('serviceFees.allCompanies')}</option>
-            {data.companies.map((c) => (
-              <option key={c.id} value={c.id}>{`${c.code} - ${c.name}`}</option>
-            ))}
-          </SelectInput>
-          <TextInput aria-label={t('thalatha.dateFrom')} title={t('thalatha.dateFrom')} type="date" dir="ltr" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
-          <TextInput aria-label={t('thalatha.dateTo')} title={t('thalatha.dateTo')} type="date" dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
-        </ListToolbar>
+        {!entryId && (
+          <ListToolbar query={query} onQuery={setQuery} placeholder={t('serviceFees.search')}>
+            <SelectInput aria-label={t('serviceFees.field.company')} value={company} onChange={(e) => setCompany(e.target.value)} className="w-52">
+              <option value="">{t('serviceFees.allCompanies')}</option>
+              {data.companies.map((c) => (
+                <option key={c.id} value={c.id}>{`${c.code} - ${c.name}`}</option>
+              ))}
+            </SelectInput>
+            <TextInput aria-label={t('thalatha.dateFrom')} title={t('thalatha.dateFrom')} type="date" dir="ltr" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
+            <TextInput aria-label={t('thalatha.dateTo')} title={t('thalatha.dateTo')} type="date" dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
+          </ListToolbar>
+        )}
 
         {visible.length === 0 ? (
-          <EmptyState icon={<ReceiptText className="h-6 w-6" />} title={data.rows.length === 0 ? t('serviceFees.empty') : t('books.noMatch')}>
-            {data.rows.length === 0 && <p className="text-sm text-ink-500">{t('serviceFees.emptyHint')}</p>}
+          <EmptyState icon={<ReceiptText className="h-6 w-6" />} title={entryId ? t('books.notFound') : data.rows.length === 0 ? t('serviceFees.empty') : t('books.noMatch')}>
+            {!entryId && data.rows.length === 0 && <p className="text-sm text-ink-500">{t('serviceFees.emptyHint')}</p>}
           </EmptyState>
         ) : (
           <ul className="divide-y divide-ink-100">

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BarChart3, FileText, HandCoins, Scale, Store, BadgePercent, BookOpen, Briefcase, Building2, CalendarCheck, ClipboardCheck, FilePlus2, FolderKanban, HardHat, History, Home, Landmark, LayoutDashboard, LifeBuoy, ListChecks, LogOut, Menu, Receipt, Repeat, ScrollText, ShoppingCart, UserCog, UserRound, Users, Wallet, X } from 'lucide-react';
+import { ArrowLeftRight, BarChart3, FileText, HandCoins, Scale, Store, BadgePercent, BookOpen, BookOpenCheck, Briefcase, Building2, CalendarCheck, ClipboardCheck, FilePlus2, FolderKanban, HardHat, History, Home, Inbox, Landmark, LayoutDashboard, LifeBuoy, ListChecks, LogOut, Menu, Receipt, Repeat, ScrollText, ShoppingCart, UserCog, UserRound, Users, Wallet, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSession } from '../auth/SessionProvider';
@@ -9,13 +9,21 @@ import { Brand } from '../pages/auth/AuthLayout';
 import { SupportBanner } from '../support/SupportBanner';
 import { SupportSessionProvider } from '../support/SupportSessionProvider';
 import { ThalathaProvider, useThalatha } from '../pages/thalatha/ThalathaAccess';
+import { LandingGuard } from '../pages/work/PhoneLanding';
+import { WorkProvider, useWork } from '../pages/work/WorkProvider';
+import { WorkReturn } from '../pages/work/WorkReturn';
 import { canSeeOffice, isPlatformAdmin } from '../types';
 
 interface NavItem {
   to: string;
   label: TranslationKey;
   icon: ReactNode;
+  /** Shows the number of items waiting for the person (My Work) */
+  work?: boolean;
 }
+
+/** My Work is the first item of the menu for staff and for company users (not for client logins, who have a menu of their own). */
+const MY_WORK: NavItem = { to: '/my-work', label: 'work.nav', icon: <Inbox className="h-5 w-5" />, work: true };
 
 function useNavItems(): NavItem[] {
   const { identity, activeCompany } = useSession();
@@ -24,6 +32,7 @@ function useNavItems(): NavItem[] {
     if (isPlatformAdmin(identity.staff.staff_role)) {
       const own: NavItem[] = thalatha.state === 'ready' ? [{ to: '/thalatha', label: 'nav.thalatha', icon: <Landmark className="h-5 w-5" /> }] : [];
       return [
+        MY_WORK,
         { to: '/', label: 'nav.dashboard', icon: <LayoutDashboard className="h-5 w-5" /> },
         ...own,
         { to: '/companies', label: 'nav.companies', icon: <Building2 className="h-5 w-5" /> },
@@ -34,6 +43,7 @@ function useNavItems(): NavItem[] {
       ];
     }
     return [
+      MY_WORK,
       { to: '/', label: 'nav.dashboard', icon: <LayoutDashboard className="h-5 w-5" /> },
       { to: '/my-companies', label: 'nav.myCompanies', icon: <Briefcase className="h-5 w-5" /> },
       { to: '/reference', label: 'nav.reference', icon: <BookOpen className="h-5 w-5" /> },
@@ -42,6 +52,7 @@ function useNavItems(): NavItem[] {
   const home: NavItem = { to: '/', label: 'nav.home', icon: <Home className="h-5 w-5" /> };
   if (activeCompany?.role === 'site_engineer') {
     return [
+      MY_WORK,
       { to: '/my-claims', label: 'nav.myClaims', icon: <ListChecks className="h-5 w-5" /> },
       { to: '/new-claim', label: 'nav.newClaim', icon: <FilePlus2 className="h-5 w-5" /> },
       { to: '/my-custody', label: 'nav.myCustody', icon: <Wallet className="h-5 w-5" /> },
@@ -63,6 +74,7 @@ function useNavItems(): NavItem[] {
     { to: '/projects', label: 'nav.projects', icon: <FolderKanban className="h-5 w-5" /> },
     { to: '/clients', label: 'nav.clients', icon: <UserRound className="h-5 w-5" /> },
     { to: '/cash-accounts', label: 'nav.cashAccounts', icon: <Landmark className="h-5 w-5" /> },
+    { to: '/opening-balances', label: 'nav.opening', icon: <BookOpenCheck className="h-5 w-5" /> },
     { to: '/months', label: 'nav.months', icon: <CalendarCheck className="h-5 w-5" /> },
   ];
   const office: NavItem[] = canSeeOffice(activeCompany)
@@ -73,6 +85,7 @@ function useNavItems(): NavItem[] {
     : [];
   if (activeCompany?.role === 'owner') {
     return [
+      MY_WORK,
       home,
       ...books,
       ...office,
@@ -80,8 +93,8 @@ function useNavItems(): NavItem[] {
       { to: '/activity', label: 'nav.activity', icon: <History className="h-5 w-5" /> },
     ];
   }
-  if (activeCompany?.role === 'bookkeeper') return [home, ...books, ...office];
-  return [home];
+  if (activeCompany?.role === 'bookkeeper') return [MY_WORK, home, ...books, ...office];
+  return [MY_WORK, home];
 }
 
 function useBadge(): { primary: string; secondary: string } | null {
@@ -90,6 +103,32 @@ function useBadge(): { primary: string; secondary: string } | null {
   if (identity?.kind === 'staff') return { primary: t('app.name'), secondary: t(`role.${identity.staff.staff_role}`) };
   if (activeCompany) return { primary: activeCompany.company.name, secondary: t(`role.${activeCompany.role}`) };
   return null;
+}
+
+/** The number of items waiting for the person (To post + To review), as the database counted them; nothing when it is zero. */
+function WorkBadge() {
+  const { t } = useI18n();
+  const { badge } = useWork();
+  if (badge <= 0) return null;
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        data-work-badge={badge}
+        className="ms-auto min-w-[1.5rem] rounded-full bg-red-600 px-1.5 py-0.5 text-center text-xs font-semibold leading-4 tabular-nums text-white"
+      >
+        {badge > 99 ? '99+' : badge}
+      </span>
+      <span className="sr-only">{t('work.badge', { n: badge })}</span>
+    </>
+  );
+}
+
+/** A small dot on the menu button of a narrow screen: something is waiting, open the menu to see how much. */
+function MenuDot() {
+  const { badge } = useWork();
+  if (badge <= 0) return null;
+  return <span aria-hidden="true" data-work-dot className="absolute end-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />;
 }
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -121,6 +160,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               <>
                 <span className={isActive ? 'text-brand-700' : 'text-ink-400 group-hover:text-ink-600'}>{item.icon}</span>
                 {t(item.label)}
+                {item.work && <WorkBadge />}
               </>
             )}
           </NavLink>
@@ -172,6 +212,8 @@ export function AppShell() {
   return (
     <SupportSessionProvider>
     <ThalathaProvider>
+    <WorkProvider>
+    <LandingGuard />
     <div className="min-h-screen bg-ink-50">
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-ink-200 bg-white lg:block">
         <Sidebar />
@@ -211,9 +253,10 @@ export function AppShell() {
             type="button"
             onClick={() => setOpen(true)}
             aria-label={t('nav.openMenu')}
-            className="-ms-2 flex h-10 w-10 items-center justify-center rounded-lg text-ink-600 hover:bg-ink-100 lg:hidden"
+            className="relative -ms-2 flex h-10 w-10 items-center justify-center rounded-lg text-ink-600 hover:bg-ink-100 lg:hidden"
           >
             <Menu className="h-5 w-5" />
+            <MenuDot />
           </button>
           {badge && (
             <div className="flex min-w-0 items-center gap-2">
@@ -229,10 +272,12 @@ export function AppShell() {
         </header>
         <SupportBanner />
         <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <WorkReturn />
           <Outlet />
         </main>
       </div>
     </div>
+    </WorkProvider>
     </ThalathaProvider>
     </SupportSessionProvider>
   );

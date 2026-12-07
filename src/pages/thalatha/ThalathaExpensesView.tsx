@@ -1,5 +1,6 @@
 import { Plus, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Alert, Badge, Card, EmptyState, Spinner } from '../../components/ui/Feedback';
 import { SelectInput } from '../../components/ui/Field';
@@ -11,6 +12,7 @@ import { ListToolbar } from '../books/ListToolbar';
 import { EntryActions, EntryStatusBadge } from '../books/entries/EntryActions';
 import { EntryStatusChips, ReturnNote, statusCounts, type StatusFilter } from '../books/entries/EntryListParts';
 import { BALANCE_COLUMNS, money, type BalanceAccount } from '../books/transfers/transfers';
+import { OneItemBar } from '../work/OneItemBar';
 import { ThalathaExpenseForm } from './ThalathaExpenseForm';
 import { BASE, CATEGORY_COLUMNS, categoryName, EXPENSE_COLUMNS, type ExpenseCategory, type ThalathaExpense } from './thalatha';
 
@@ -24,6 +26,7 @@ type Notice = { tone: 'success' | 'error'; text: string };
 
 export function ThalathaExpensesView({ thalathaId, today }: { thalathaId: string; today: string }) {
   const { t, lang } = useI18n();
+  const [params] = useSearchParams();
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -32,6 +35,8 @@ export function ThalathaExpensesView({ thalathaId, today }: { thalathaId: string
   const [category, setCategory] = useState('');
   const [form, setForm] = useState<{ entry: ThalathaExpense | null } | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  // My Work opens one item here: the list then shows just that item.
+  const entryId = params.get('entry') ?? '';
 
   useEffect(() => {
     let cancelled = false;
@@ -60,7 +65,7 @@ export function ThalathaExpensesView({ thalathaId, today }: { thalathaId: string
     };
   }, [thalathaId, attempt]);
 
-  const scoped = useMemo(() => (data?.rows ?? []).filter((r) => !category || r.category_code === category), [data, category]);
+  const scoped = useMemo(() => (data?.rows ?? []).filter((r) => (!entryId || r.entry_id === entryId) && (!category || r.category_code === category)), [data, entryId, category]);
   const counts = useMemo(() => statusCounts(scoped), [scoped]);
   const visible = useMemo(
     () =>
@@ -100,21 +105,24 @@ export function ThalathaExpensesView({ thalathaId, today }: { thalathaId: string
       </div>
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-      <EntryStatusChips value={status} counts={counts} onChange={setStatus} />
+      {entryId && <OneItemBar />}
+      {!entryId && <EntryStatusChips value={status} counts={counts} onChange={setStatus} />}
 
       <Card>
-        <ListToolbar query={query} onQuery={setQuery} placeholder={t('thalathaExpenses.search')}>
-          <SelectInput aria-label={t('thalathaExpenses.field.category')} value={category} onChange={(e) => setCategory(e.target.value)} className="w-56">
-            <option value="">{t('thalathaExpenses.allCategories')}</option>
-            {data.categories.map((c) => (
-              <option key={c.code} value={c.code}>{categoryName(lang, c.name_en, c.name_ar)}</option>
-            ))}
-          </SelectInput>
-        </ListToolbar>
+        {!entryId && (
+          <ListToolbar query={query} onQuery={setQuery} placeholder={t('thalathaExpenses.search')}>
+            <SelectInput aria-label={t('thalathaExpenses.field.category')} value={category} onChange={(e) => setCategory(e.target.value)} className="w-56">
+              <option value="">{t('thalathaExpenses.allCategories')}</option>
+              {data.categories.map((c) => (
+                <option key={c.code} value={c.code}>{categoryName(lang, c.name_en, c.name_ar)}</option>
+              ))}
+            </SelectInput>
+          </ListToolbar>
+        )}
 
         {visible.length === 0 ? (
-          <EmptyState icon={<Wallet className="h-6 w-6" />} title={data.rows.length === 0 ? t('thalathaExpenses.empty') : t('books.noMatch')}>
-            {data.rows.length === 0 && <p className="text-sm text-ink-500">{t('thalathaExpenses.emptyHint')}</p>}
+          <EmptyState icon={<Wallet className="h-6 w-6" />} title={entryId ? t('books.notFound') : data.rows.length === 0 ? t('thalathaExpenses.empty') : t('books.noMatch')}>
+            {!entryId && data.rows.length === 0 && <p className="text-sm text-ink-500">{t('thalathaExpenses.emptyHint')}</p>}
           </EmptyState>
         ) : (
           <ul className="divide-y divide-ink-100">

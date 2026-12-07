@@ -10,6 +10,7 @@ import { emptyLine, fromSaved, lineMessages, newKey, toPayload, useLineCheck, ty
 import { TotalsTriple } from './QuotationParts';
 import { QuotationLineRow } from './QuotationLineRow';
 import { LINE_COLUMNS, sumText, type Quotation, type QuotationLine } from './quotations';
+import { notifyWorkDone } from '../../work/workSignal';
 
 interface Props {
   quotation: Quotation;
@@ -149,6 +150,7 @@ export function QuotationEditor({ quotation: q, access, onClose, onSaved, onSubm
       return;
     }
     onSubmitted(t('quotations.done.submit'));
+    notifyWorkDone(t('quotations.done.submit'));
   }
 
   function leave() {

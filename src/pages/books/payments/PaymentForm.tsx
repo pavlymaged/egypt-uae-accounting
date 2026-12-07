@@ -10,6 +10,7 @@ import { supabase } from '../../../lib/supabase';
 import { dbErrorText, fieldFromMessage, type BooksAccess, type CashAccount, type Project } from '../books';
 import { PaymentPreview } from './PaymentPreview';
 import type { Payment } from './payments';
+import { notifyWorkDone } from '../../work/workSignal';
 
 type PaymentField = 'project' | 'date' | 'account' | 'amount' | 'rate' | 'receivedBy' | 'notes' | 'link';
 
@@ -109,6 +110,7 @@ export function PaymentForm({ open, access, payment, projects, accounts, today, 
     }
     if (next === 'none') {
       setBusy(null);
+      notifyWorkDone(null);
       return onDone(t('payments.savedDraft'));
     }
     const { error: nextError } = await supabase.rpc(next === 'submit' ? 'submit_entry' : 'post_entry', { p_entry: data });
@@ -116,9 +118,12 @@ export function PaymentForm({ open, access, payment, projects, accounts, today, 
     if (nextError) {
       setEntryId(data);
       onChanged();
+      notifyWorkDone(null);
       return setError({ field: null, text: t('payments.nextRefused', { message: dbErrorText(nextError, t) }) });
     }
-    onDone(t(next === 'submit' ? 'payments.done.submitted' : 'payments.done.posted'));
+    const doneText = t(next === 'submit' ? 'payments.done.submitted' : 'payments.done.posted');
+    onDone(doneText);
+    notifyWorkDone(doneText);
   }
 
   const errorFor = (field: PaymentField) => (error?.field === field ? error.text : null);

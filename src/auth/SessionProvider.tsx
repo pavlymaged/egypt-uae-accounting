@@ -2,11 +2,13 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { TranslationKey } from '../i18n/en';
 import { supabase } from '../lib/supabase';
-import { STAFF_COLUMNS, type CompanyMembership, type StaffMember } from '../types';
+import { forgetWorkSession } from '../pages/work/workView';
+import { STAFF_COLUMNS, type CompanyMembership, type PortalMe, type StaffMember } from '../types';
 
 export type Identity =
   | { kind: 'staff'; staff: StaffMember; aal2: boolean; hasVerifiedFactor: boolean }
   | { kind: 'company'; memberships: CompanyMembership[] }
+  | { kind: 'client'; portal: PortalMe }
   | { kind: 'error' };
 
 type Status = 'loading' | 'signedOut' | 'mustChangePassword' | 'ready';
@@ -77,8 +79,22 @@ async function resolveIdentity(userId: string): Promise<Identity | 'disabled' | 
   const memberships = ((memberRes.data ?? []) as unknown as CompanyMembership[])
     .filter((m) => m.company)
     .sort((a, b) => a.company.name.localeCompare(b.company.name));
-  if (memberships.length === 0) return 'noAccess';
+  if (memberships.length === 0) return resolveClient();
   return { kind: 'company', memberships };
+}
+
+// Neither staff nor a company user: the person may be a client of a company. The database answers a row only for a
+// client whose login and company are switched on, and "not found" for everybody else.
+async function resolveClient(): Promise<Identity | 'noAccess'> {
+  const { data, error } = await supabase.rpc('portal_me');
+  if (error) {
+    const message = error.message ?? '';
+    const notInstalled = error.code === 'PGRST202' || /could not find the function/i.test(message);
+    if (notInstalled || /not found/i.test(message)) return 'noAccess';
+    return { kind: 'error' };
+  }
+  const row = Array.isArray(data) ? data[0] : null;
+  return row ? { kind: 'client', portal: row as PortalMe } : 'noAccess';
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -120,7 +136,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
-      if (event === 'SIGNED_OUT') setRecovery(false);
+      if (event === 'SIGNED_OUT') {
+        setRecovery(false);
+        forgetWorkSession();
+      }
       const userId = next?.user.id ?? null;
       const forceReload =
         event === 'INITIAL_SESSION' || event === 'MFA_CHALLENGE_VERIFIED' || (next !== null && mustChangePassword(next));
@@ -144,12 +163,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     sessionStorage.removeItem(COMPANY_KEY);
+    forgetWorkSession();
     setActiveCompanyId(null);
     await supabase.auth.signOut({ scope: 'local' });
   }, []);
 
   const finishPasswordChange = useCallback(async () => {
     sessionStorage.removeItem(COMPANY_KEY);
+    forgetWorkSession();
     const signedOut = await Promise.race([
       supabase.auth.signOut({ scope: 'local' }).then(({ error }) => !error, () => false),
       new Promise<boolean>((resolve) => setTimeout(() => resolve(false), SIGN_OUT_CAP_MS)),
@@ -199,4 +220,9 @@ export function useSession(): SessionValue {
 export function useStaff(): StaffMember | null {
   const { identity } = useSession();
   return identity?.kind === 'staff' ? identity.staff : null;
+}
+
+export function useClientPortal(): PortalMe | null {
+  const { identity } = useSession();
+  return identity?.kind === 'client' ? identity.portal : null;
 }

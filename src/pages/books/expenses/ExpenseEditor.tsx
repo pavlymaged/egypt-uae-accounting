@@ -9,6 +9,7 @@ import { supabase } from '../../../lib/supabase';
 import { dbErrorText, type BooksAccess } from '../books';
 import { baseTotal, blankLine, CHECK_COLUMNS, currencyTotals, LINE_COLUMNS, MAX_LINES, newKey, draftFromLine, splitLineErrors, toPayload, type ExpenseLine, type LineCheck, type LineDraft } from './expenses';
 import { LineCard, type LineContext } from './ExpenseLine';
+import { notifyWorkDone } from '../../work/workSignal';
 
 type Next = 'none' | 'submit' | 'post';
 export type SavedResult = { entryId: string; tone: 'success' | 'error'; text: string };
@@ -155,12 +156,18 @@ function BatchEditor({ access, ctx, entryId: startId, initial, onLeave, onSaved 
     setDirty(false);
     if (next === 'none') {
       setBusy(null);
+      notifyWorkDone(null);
       return onSaved({ entryId: data, tone: 'success', text: t('expenses.savedDraft') });
     }
     const { error: nextError } = await supabase.rpc(next === 'submit' ? 'submit_entry' : 'post_entry', { p_entry: data });
     setBusy(null);
-    if (nextError) return onSaved({ entryId: data, tone: 'error', text: t('payments.nextRefused', { message: dbErrorText(nextError, t) }) });
-    onSaved({ entryId: data, tone: 'success', text: t(next === 'submit' ? 'expenses.done.submitted' : 'expenses.done.posted') });
+    if (nextError) {
+      notifyWorkDone(null);
+      return onSaved({ entryId: data, tone: 'error', text: t('payments.nextRefused', { message: dbErrorText(nextError, t) }) });
+    }
+    const doneText = t(next === 'submit' ? 'expenses.done.submitted' : 'expenses.done.posted');
+    onSaved({ entryId: data, tone: 'success', text: doneText });
+    notifyWorkDone(doneText);
   }
 
   const lineProps = (line: LineDraft, index: number) => ({

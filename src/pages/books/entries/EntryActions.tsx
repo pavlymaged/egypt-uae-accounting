@@ -8,6 +8,7 @@ import { Modal } from '../../../components/ui/Modal';
 import type { TranslationKey } from '../../../i18n/en';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { supabase } from '../../../lib/supabase';
+import { notifyWorkDone } from '../../work/workSignal';
 import { dbErrorText } from '../books';
 import { STATUS_LABEL, type EntryStatus, type EntryWorkflow } from './entries';
 
@@ -24,7 +25,7 @@ export function EntryStatusBadge({ status }: { status: EntryStatus }) {
   return <Badge tone={STATUS_TONE[status]}>{t(STATUS_LABEL[status])}</Badge>;
 }
 
-export type EntryKind = 'payment' | 'feeCharge' | 'expense' | 'transfer' | 'vendorPayment' | 'officeIncome' | 'distribution' | 'serviceFee' | 'thalathaExpense';
+export type EntryKind = 'payment' | 'feeCharge' | 'expense' | 'transfer' | 'vendorPayment' | 'officeIncome' | 'distribution' | 'serviceFee' | 'thalathaExpense' | 'opening';
 
 const TEXT: Record<EntryKind, Record<'submitted' | 'posted' | 'rejected' | 'reversed' | 'rejectTitle' | 'reverseTitle' | 'discardTitle' | 'discardBody', TranslationKey>> = {
   payment: {
@@ -117,6 +118,16 @@ const TEXT: Record<EntryKind, Record<'submitted' | 'posted' | 'rejected' | 'reve
     discardTitle: 'thalathaExpenses.discardTitle',
     discardBody: 'thalathaExpenses.discardBody',
   },
+  opening: {
+    submitted: 'opening.done.submitted',
+    posted: 'opening.done.posted',
+    rejected: 'opening.done.rejected',
+    reversed: 'opening.done.reversed',
+    rejectTitle: 'opening.rejectTitle',
+    reverseTitle: 'opening.reverseTitle',
+    discardTitle: 'opening.discardTitle',
+    discardBody: 'opening.discardBody',
+  },
 };
 
 type Dialog = 'reject' | 'reverse' | 'discard' | null;
@@ -151,6 +162,7 @@ export function EntryActions({ entry, kind, onEdit, onDone, onError }: Props) {
     setDialog(null);
     setText('');
     onDone(t(success));
+    notifyWorkDone(t(success));
   }
 
   const open = (d: Dialog) => {
@@ -180,7 +192,7 @@ export function EntryActions({ entry, kind, onEdit, onDone, onError }: Props) {
       <Modal
         open={dialog === 'reject' || dialog === 'reverse'}
         title={t(dialog === 'reverse' ? words.reverseTitle : words.rejectTitle)}
-        description={t(dialog === 'reverse' ? 'payments.reverseHint' : 'payments.rejectHint')}
+        description={t(dialog === 'reverse' ? (kind === 'opening' ? 'opening.reverseHint' : 'payments.reverseHint') : 'payments.rejectHint')}
         submitLabel={t(dialog === 'reverse' ? 'payments.action.reverse' : 'payments.action.reject')}
         submitTone={dialog === 'reverse' ? 'danger' : 'primary'}
         busy={!!busy}

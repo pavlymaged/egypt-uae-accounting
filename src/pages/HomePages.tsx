@@ -7,6 +7,7 @@ import { Alert, Card } from '../components/ui/Feedback';
 import { useI18n } from '../i18n/I18nProvider';
 import { supabase } from '../lib/supabase';
 import { isPlatformAdmin, type StaffMember } from '../types';
+import { CompanyWorkChips } from './work/CompanyWorkChips';
 
 interface Counts {
   companies: number;
@@ -95,6 +96,7 @@ export function CompanyHome() {
   if (!activeCompany) return null;
   return (
     <div className="animate-fade-in">
+      <CompanyWorkChips companyId={activeCompany.company.id} />
       <Card className="overflow-hidden">
         <div className="relative bg-brand-900 px-6 py-10 text-white sm:px-10">
           <div aria-hidden className="pointer-events-none absolute -top-16 end-0 h-48 w-48 rounded-full bg-gold-400/20 blur-3xl" />
