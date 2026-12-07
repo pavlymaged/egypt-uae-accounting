@@ -38,10 +38,19 @@ export function Field({ label, error, hint, optional, children }: FieldProps) {
 }
 
 const baseInput =
-  'block h-10 w-full rounded-lg border bg-white px-3 text-sm text-ink-900 placeholder:text-ink-400 transition-colors focus:outline-none focus:ring-2 disabled:bg-ink-50 disabled:text-ink-500';
+  'block h-10 rounded-lg border bg-white px-3 text-sm text-ink-900 placeholder:text-ink-400 transition-colors focus:outline-none focus:ring-2 disabled:bg-ink-50 disabled:text-ink-500';
 
-export function inputClass(invalid: boolean) {
-  return `${baseInput} ${invalid ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : 'border-ink-200 hover:border-ink-300 focus:border-brand-500 focus:ring-brand-100'}`;
+/**
+ * A field fills its row unless the caller gives it a width of its own (`w-44`). Both `w-full` and `w-44` set the same
+ * property and the stylesheet puts `w-full` last, so a width passed in could never win. A width that only starts at a
+ * breakpoint (`sm:w-44`) keeps the full width below that breakpoint.
+ */
+function widthClass(className: string) {
+  return /(^|\s)w-/.test(className) ? '' : 'w-full';
+}
+
+export function inputClass(invalid: boolean, className = '') {
+  return `${baseInput} ${widthClass(className)} ${invalid ? 'border-red-400 focus:border-red-500 focus:ring-red-100' : 'border-ink-200 hover:border-ink-300 focus:border-brand-500 focus:ring-brand-100'}`;
 }
 
 interface TextInputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -49,7 +58,7 @@ interface TextInputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export function TextInput({ invalid = false, className = '', ...rest }: TextInputProps) {
-  return <input {...rest} aria-invalid={invalid || undefined} className={`${inputClass(invalid)} ${className}`} />;
+  return <input {...rest} aria-invalid={invalid || undefined} className={`${inputClass(invalid, className)} ${className}`} />;
 }
 
 interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -57,7 +66,7 @@ interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 }
 
 export function TextArea({ invalid = false, className = '', rows = 3, ...rest }: TextAreaProps) {
-  return <textarea {...rest} rows={rows} aria-invalid={invalid || undefined} className={`${inputClass(invalid)} h-auto resize-y py-2 ${className}`} />;
+  return <textarea {...rest} rows={rows} aria-invalid={invalid || undefined} className={`${inputClass(invalid, className)} h-auto resize-y py-2 ${className}`} />;
 }
 
 interface SelectInputProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -66,7 +75,7 @@ interface SelectInputProps extends SelectHTMLAttributes<HTMLSelectElement> {
 
 export function SelectInput({ invalid = false, className = '', children, ...rest }: SelectInputProps) {
   return (
-    <select {...rest} aria-invalid={invalid || undefined} className={`${inputClass(invalid)} pe-8 ${className}`}>
+    <select {...rest} aria-invalid={invalid || undefined} className={`${inputClass(invalid, className)} pe-8 ${className}`}>
       {children}
     </select>
   );

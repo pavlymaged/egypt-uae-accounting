@@ -29,6 +29,7 @@ import { useStaff } from '../../auth/SessionProvider';
 import { useSupportSession } from '../../support/SupportSessionProvider';
 import { BookPanel } from '../books/BookPanel';
 import { staffBooksAccess } from '../books/books';
+import { CompanyWorkChips } from '../work/CompanyWorkChips';
 import { adminCompanyTabs, CompanyTabs, isBookTab, useCompanyTab } from './CompanyTabs';
 import { CompanyUsersPanel } from './CompanyUsersPanel';
 import { SupportPanel } from './SupportPanel';
@@ -258,6 +259,7 @@ export function CompanyFormPage() {
         }
       />
 
+      {company && <CompanyWorkChips companyId={company.id} />}
       {company && <CompanyTabs tabs={tabs} tab={tab} onChange={setTab} />}
 
       {company && !books && company.service_model === 'self_service' && tab === 'details' && (

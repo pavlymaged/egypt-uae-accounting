@@ -14,6 +14,7 @@ import type { EntryStatus } from '../books/entries/entries';
 import { OfficePreviewBox, useOfficePreview, type OfficePreviewInput } from '../books/office/OfficePreview';
 import { money, type BalanceAccount } from '../books/transfers/transfers';
 import { BASE } from './thalatha';
+import { notifyWorkDone } from '../work/workSignal';
 
 export interface CommonValues {
   p_entry: string | null;
@@ -150,13 +151,21 @@ export function EntryFormShell(props: Props) {
     setEntryId(data);
     if (next === 'none') {
       setBusy(null);
+      notifyWorkDone(null);
       return props.onDone(t('payments.savedDraft'));
     }
     const { error: submitError } = await supabase.rpc('submit_entry', { p_entry: data });
     setBusy(null);
     props.onChanged();
+    notifyWorkDone(null);
     if (submitError) return setError({ field: null, text: t('payments.nextRefused', { message: dbErrorText(submitError, t) }) });
     setSubmitted(data);
+  }
+
+  /** The entry is out of this person's hands (submitted or posted): close the form and tell My Work. */
+  function finish(text: string) {
+    props.onDone(text);
+    notifyWorkDone(text);
   }
 
   async function post() {
@@ -166,7 +175,7 @@ export function EntryFormShell(props: Props) {
     const { error: postError } = await supabase.rpc('post_entry', { p_entry: submitted });
     setBusy(null);
     if (postError) return setError({ field: null, text: dbErrorText(postError, t) });
-    props.onDone(t(props.done.posted));
+    finish(t(props.done.posted));
   }
 
   const errorFor = (field: string) => (error?.field === field ? error.text : null);
@@ -178,8 +187,8 @@ export function EntryFormShell(props: Props) {
         title={props.title}
         submitLabel={t('common.close')}
         busy={busy !== null}
-        onSubmit={() => props.onDone(t(props.done.submitted))}
-        onClose={() => props.onDone(t(props.done.submitted))}
+        onSubmit={() => finish(t(props.done.submitted))}
+        onClose={() => finish(t(props.done.submitted))}
         extraActions={
           <Button type="button" loading={busy === 'post'} disabled={busy !== null} onClick={post}>
             {t('payments.action.post')}

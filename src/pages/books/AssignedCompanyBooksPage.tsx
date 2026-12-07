@@ -10,6 +10,7 @@ import { COMPANY_COLUMNS, type Company } from '../../types';
 import { CompanyStatusBadge } from '../companies/CompanyBadges';
 import { BOOK_TABS, CompanyTabs, isBookTab, useCompanyTab } from '../companies/CompanyTabs';
 import { NotFoundPage } from '../NotFoundPage';
+import { CompanyWorkChips } from '../work/CompanyWorkChips';
 import { BookPanel } from './BookPanel';
 import { staffBooksAccess } from './books';
 
@@ -63,6 +64,7 @@ export function AssignedCompanyBooksPage() {
       {state === 'ready' && !access && <Alert tone="info">{t('books.notFound')}</Alert>}
       {state === 'ready' && access && (
         <>
+          {company && <CompanyWorkChips companyId={company.id} />}
           <CompanyTabs tabs={BOOK_TABS} tab={tab} onChange={setTab} />
           {isBookTab(tab) && <BookPanel section={tab} access={access} />}
         </>

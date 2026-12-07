@@ -24,6 +24,7 @@ const TITLES: Record<BookSection, { title: TranslationKey; subtitle: Translation
   claims: { title: 'nav.siteClaims', subtitle: 'claims.subtitle' },
   engineers: { title: 'nav.engineers', subtitle: 'engineers.subtitle' },
   fees: { title: 'nav.feeCharges', subtitle: 'feeCharges.subtitle' },
+  opening: { title: 'nav.opening', subtitle: 'opening.subtitle' },
   months: { title: 'nav.months', subtitle: 'months.subtitle' },
   office: { title: 'nav.office', subtitle: 'office.subtitle' },
   reports: { title: 'nav.reports', subtitle: 'reports.subtitle' },

@@ -16,6 +16,15 @@ export type CompanyStatus = (typeof COMPANY_STATUSES)[number];
 export const SALARY_FREQUENCIES = ['year', 'month', 'week', 'on_request'] as const;
 export type SalaryFrequency = (typeof SALARY_FREQUENCIES)[number];
 
+/** What `portal_me()` answers for a client login. */
+export interface PortalMe {
+  full_name: string;
+  email: string;
+  company_name: string;
+  client_name: string;
+  base_currency: Currency;
+}
+
 export interface StaffMember {
   user_id: string;
   full_name: string;

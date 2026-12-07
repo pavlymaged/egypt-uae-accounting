@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { useI18n } from '../../i18n/I18nProvider';
 import { supabase } from '../../lib/supabase';
 import { dbErrorText } from '../books/books';
+import { notifyWorkDone } from '../work/workSignal';
 import type { SiteClaim } from './claims';
 import { ReasonDialog } from './ClaimParts';
 
@@ -24,7 +25,10 @@ export function ClaimActions({ claim: c, onDone, onError }: { claim: SiteClaim; 
     const { error } = await supabase.rpc(fn, { p_claim: c.claim_id });
     setBusy(null);
     if (error) onError(dbErrorText(error, t));
-    else onDone(doneText);
+    else {
+      onDone(doneText);
+      notifyWorkDone(doneText);
+    }
   };
 
   const submitReason = async (text: string) => {
@@ -39,6 +43,7 @@ export function ClaimActions({ claim: c, onDone, onError }: { claim: SiteClaim; 
     const doneText = dialog === 'return' ? t('claims.done.returned') : t('claims.done.reversed');
     setDialog(null);
     onDone(doneText);
+    notifyWorkDone(doneText);
   };
 
   const open = (d: Dialog) => {

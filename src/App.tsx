@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { PublicOnly, RequireApp, RequireCompanyChoice, RequirePendingMfa } from './auth/guards';
+import { PublicOnly, RequireApp, RequireClient, RequireCompanyChoice, RequirePendingMfa } from './auth/guards';
 import { useSession, useStaff } from './auth/SessionProvider';
 import { AppShell } from './layout/AppShell';
 import { ChooseCompanyPage } from './pages/auth/ChooseCompanyPage';
@@ -21,10 +21,16 @@ import { MyCustodyPage } from './pages/claims/engineer/MyCustodyPage';
 import { SupportSessionsPage } from './pages/support/SupportSessionsPage';
 import { CompanyHome, StaffDashboard } from './pages/HomePages';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PortalHome } from './pages/portal/PortalHome';
+import { PortalProject } from './pages/portal/PortalProject';
+import { PortalShell } from './pages/portal/PortalShell';
+import { Unavailable } from './pages/portal/Unavailable';
 import { ReferencePage } from './pages/reference/ReferencePage';
 import { StaffEditPage } from './pages/staff/StaffEditPage';
 import { StaffListPage } from './pages/staff/StaffListPage';
 import { ThalathaPage } from './pages/thalatha/ThalathaPage';
+import { MyWorkPage } from './pages/work/MyWorkPage';
+import { PhoneLanding } from './pages/work/PhoneLanding';
 import { isPlatformAdmin } from './types';
 
 function StaffGate({ admin, children }: { admin: boolean; children: ReactNode }) {
@@ -41,7 +47,13 @@ function AnyStaffGate({ children }: { children: ReactNode }) {
 function HomeRoute() {
   const staff = useStaff();
   const { activeCompany } = useSession();
-  if (staff) return <StaffDashboard staff={staff} />;
+  if (staff) {
+    return (
+      <PhoneLanding>
+        <StaffDashboard staff={staff} />
+      </PhoneLanding>
+    );
+  }
   if (activeCompany?.role === 'site_engineer') return <Navigate to="/my-claims" replace />;
   return <CompanyHome />;
 }
@@ -89,9 +101,19 @@ function AppRoutes() {
         <Route path="/mfa/verify" element={<MfaVerifyRoute />} />
         <Route path="/choose-company" element={<RequireCompanyChoice><ChooseCompanyPage /></RequireCompanyChoice>} />
 
+        {/* The client's own small app. It sits outside the staff and company routes and has none of their menus. */}
+        <Route path="/portal" element={<RequireClient />}>
+          <Route element={<PortalShell />}>
+            <Route index element={<PortalHome />} />
+            <Route path="project/:id" element={<PortalProject />} />
+            <Route path="*" element={<Unavailable />} />
+          </Route>
+        </Route>
+
         <Route element={<RequireApp />}>
           <Route element={<AppShell />}>
             <Route index element={<HomeRoute />} />
+            <Route path="my-work" element={<MyWorkPage />} />
             <Route path="companies" element={<StaffGate admin><CompaniesListPage mode="all" /></StaffGate>} />
             <Route path="companies/new" element={<StaffGate admin><CompanyFormPage /></StaffGate>} />
             <Route path="companies/:id" element={<StaffGate admin><CompanyFormPage /></StaffGate>} />
@@ -122,6 +144,7 @@ function AppRoutes() {
             <Route path="new-claim" element={<ClaimFormPage />} />
             <Route path="my-custody" element={<MyCustodyPage />} />
             <Route path="fee-charges" element={<CompanyBooksPage key="fees" section="fees" />} />
+            <Route path="opening-balances" element={<CompanyBooksPage key="opening" section="opening" />} />
             <Route path="months" element={<CompanyBooksPage key="months" section="months" />} />
             <Route path="office" element={<CompanyBooksPage key="office" section="office" />} />
             <Route path="reports" element={<CompanyBooksPage key="reports" section="reports" />} />

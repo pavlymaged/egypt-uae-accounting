@@ -6,6 +6,7 @@ import { Field, TextArea } from '../../../components/ui/Field';
 import { Modal } from '../../../components/ui/Modal';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { supabase } from '../../../lib/supabase';
+import { notifyWorkDone } from '../../work/workSignal';
 import { dbErrorText } from '../books';
 import type { Quotation } from './quotations';
 
@@ -61,8 +62,11 @@ export function QuotationActions({ quotation: q, onEdit, onDone }: Props) {
       return setError(message);
     }
     const finished = dialog;
+    const doneText = t(`quotations.done.${finished}`);
     setDialog(null);
-    onDone(t(`quotations.done.${finished}`), finished === 'revise');
+    onDone(doneText, finished === 'revise');
+    // A new revision still has to be edited and sent: the counts change, the person is not done.
+    notifyWorkDone(finished === 'revise' ? null : doneText);
   }
 
   const META: Record<Dialog, { title: string; body: string; submit: string; tone?: 'danger' }> = {

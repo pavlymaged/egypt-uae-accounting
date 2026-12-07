@@ -56,6 +56,7 @@ function JournalTable({ lines, cashName, itemName, custodyName, baseCurrency }: 
     if (engineer) return t('claims.journal.custody', { name: engineer });
     if (kind === 'CASH') return t('payments.journal.cash', { name: cashName.get(code) ?? code });
     if (kind === 'FUND') return t('payments.journal.fund', { code });
+    if (key === 'EQ:OPENING') return t('opening.journal.equity');
     if (key === 'REV:MGMT_FEE') return t('payments.journal.feeRevenue');
     if (key === 'REV:FX') return t('transfers.journal.fx');
     if (key === 'REV:COMMISSION') return t('vendorPayments.journal.commission');

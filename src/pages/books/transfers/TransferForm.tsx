@@ -22,6 +22,7 @@ import {
   type Transfer,
   type TransferType,
 } from './transfers';
+import { notifyWorkDone } from '../../work/workSignal';
 
 type TransferField = 'type' | 'date' | 'from' | 'to' | 'amountOut' | 'rateOut' | 'amountIn' | 'rateIn' | 'notes' | 'link';
 
@@ -178,6 +179,7 @@ export function TransferForm({ open, access, transfer, accounts, today, onClose,
     }
     if (next === 'none') {
       setBusy(null);
+      notifyWorkDone(null);
       return onDone(t('payments.savedDraft'));
     }
     const { error: nextError } = await supabase.rpc(next === 'submit' ? 'submit_entry' : 'post_entry', { p_entry: data });
@@ -185,9 +187,12 @@ export function TransferForm({ open, access, transfer, accounts, today, onClose,
     if (nextError) {
       setEntryId(data);
       onChanged();
+      notifyWorkDone(null);
       return setError({ field: null, text: t('payments.nextRefused', { message: dbErrorText(nextError, t) }) });
     }
-    onDone(t(next === 'submit' ? 'transfers.done.submitted' : 'transfers.done.posted'));
+    const doneText = t(next === 'submit' ? 'transfers.done.submitted' : 'transfers.done.posted');
+    onDone(doneText);
+    notifyWorkDone(doneText);
   }
 
   const errorFor = (field: TransferField) => (error?.field === field ? error.text : null);

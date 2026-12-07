@@ -13,6 +13,7 @@ import { supabase } from '../../../lib/supabase';
 import { CASH_COLUMNS, dbErrorText, fieldFromMessage, type BooksAccess, type CashAccount, type Project } from '../books';
 import { compareText } from '../entries/entries';
 import { FEE_MILESTONE_COLUMNS, FUNDS_COLUMNS, type FeeCharge, type FeeMilestone, type FeeMode, type FundsLine } from './feeCharges';
+import { notifyWorkDone } from '../../work/workSignal';
 
 type ChargeField = 'project' | 'instalment' | 'date' | 'mode' | 'account' | 'rate' | 'notes';
 
@@ -170,6 +171,7 @@ export function FeeChargeForm({ open, access, charge, preset, projects, onClose,
     }
     if (next === 'none') {
       setBusy(null);
+      notifyWorkDone(null);
       return onDone(t('feeCharges.savedDraft'));
     }
     const { error: nextError } = await supabase.rpc(next === 'submit' ? 'submit_entry' : 'post_entry', { p_entry: data });
@@ -177,9 +179,12 @@ export function FeeChargeForm({ open, access, charge, preset, projects, onClose,
     if (nextError) {
       setEntryId(data);
       onChanged();
+      notifyWorkDone(null);
       return setError({ field: null, text: t('payments.nextRefused', { message: dbErrorText(nextError, t) }) });
     }
-    onDone(t(next === 'submit' ? 'feeCharges.done.submitted' : 'feeCharges.done.posted'));
+    const doneText = t(next === 'submit' ? 'feeCharges.done.submitted' : 'feeCharges.done.posted');
+    onDone(doneText);
+    notifyWorkDone(doneText);
   }
 
   const errorFor = (field: ChargeField) => (error?.field === field ? error.text : null);

@@ -104,6 +104,8 @@ export interface InviteProblem {
   field: 'email' | 'full_name' | 'role' | 'joining_date' | null;
   key: TranslationKey;
   vars?: Record<string, string>;
+  /** A message from the database, shown exactly as it was written. */
+  raw?: string;
 }
 
 export function describeInviteFailure(result: Failure): InviteProblem {
@@ -118,6 +120,10 @@ export function describeInviteFailure(result: Failure): InviteProblem {
       return { field: 'role', key: 'invite.roleRequired' };
     case 'invalid_date':
       return { field: 'joining_date', key: 'invite.dateInvalid' };
+    case 'invalid_client':
+      return { field: null, key: 'invite.clientRequired' };
+    case 'register_failed':
+      return { field: null, key: 'common.unexpected', raw: result.message };
     case 'not_found':
       return { field: null, key: 'invite.notFound' };
     case 'network':

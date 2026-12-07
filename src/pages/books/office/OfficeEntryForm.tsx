@@ -11,6 +11,7 @@ import { dbErrorText, fieldFromMessage, type BooksAccess } from '../books';
 import { money, type BalanceAccount } from '../transfers/transfers';
 import { INCOME_TYPE_LABEL, INCOME_TYPE_ORDER, type IncomeType, type OfficeEntry, type OfficeEntryMode, type Partner } from './office';
 import { OfficePreviewBox, useOfficePreview, type OfficePreviewInput } from './OfficePreview';
+import { notifyWorkDone } from '../../work/workSignal';
 
 type FormField = 'type' | 'date' | 'account' | 'amount' | 'rate' | 'partner' | 'notes' | 'link';
 
@@ -133,6 +134,7 @@ export function OfficeEntryForm({ open, mode, access, entry, accounts, partners,
     }
     if (next === 'none') {
       setBusy(null);
+      notifyWorkDone(null);
       return onDone(t('payments.savedDraft'));
     }
     const { error: nextError } = await supabase.rpc(next === 'submit' ? 'submit_entry' : 'post_entry', { p_entry: data });
@@ -140,10 +142,15 @@ export function OfficeEntryForm({ open, mode, access, entry, accounts, partners,
     if (nextError) {
       setEntryId(data);
       onChanged();
+      notifyWorkDone(null);
       return setError({ field: null, text: t('payments.nextRefused', { message: dbErrorText(nextError, t) }) });
     }
-    if (mode === 'income') onDone(t(next === 'submit' ? 'officeIncome.done.submitted' : 'officeIncome.done.posted'));
-    else onDone(t(next === 'submit' ? 'distributions.done.submitted' : 'distributions.done.posted'));
+    const doneText =
+      mode === 'income'
+        ? t(next === 'submit' ? 'officeIncome.done.submitted' : 'officeIncome.done.posted')
+        : t(next === 'submit' ? 'distributions.done.submitted' : 'distributions.done.posted');
+    onDone(doneText);
+    notifyWorkDone(doneText);
   }
 
   const errorFor = (field: FormField) => (error?.field === field ? error.text : null);

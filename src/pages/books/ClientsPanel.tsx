@@ -1,5 +1,6 @@
-import { Pencil, Plus, UserRound } from 'lucide-react';
+import { KeyRound, Pencil, Plus, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { ShareCredentialsDialog, type SharedCredentials } from '../../components/access/ShareCredentialsDialog';
 import { Button } from '../../components/ui/Button';
 import { Alert, Card, EmptyState, Spinner } from '../../components/ui/Feedback';
 import { Toggle } from '../../components/ui/Field';
@@ -8,6 +9,8 @@ import { supabase } from '../../lib/supabase';
 import { ActiveBadge } from '../staff/StaffListPage';
 import { CLIENT_COLUMNS, type BooksAccess, type Client } from './books';
 import { ClientDialog } from './ClientDialog';
+import { ClientLoginDialog } from './ClientLoginDialog';
+import { ClientLoginsPanel } from './ClientLoginsPanel';
 import { ListToolbar } from './ListToolbar';
 
 export function ClientsPanel({ access }: { access: BooksAccess }) {
@@ -19,6 +22,11 @@ export function ClientsPanel({ access }: { access: BooksAccess }) {
   const [showInactive, setShowInactive] = useState(false);
   const [dialog, setDialog] = useState<{ client: Client | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Giving a client a login: only where the database says this person may (the owner; Super Admin and Accounting Manager in a managed company).
+  const [canInvite, setCanInvite] = useState(false);
+  const [giving, setGiving] = useState<Client | null>(null);
+  const [credentials, setCredentials] = useState<SharedCredentials | null>(null);
+  const [loginsKey, setLoginsKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,6 +46,17 @@ export function ClientsPanel({ access }: { access: BooksAccess }) {
     };
   }, [access.companyId, attempt]);
 
+  useEffect(() => {
+    let cancelled = false;
+    setCanInvite(false);
+    supabase.rpc('can_invite_client_user', { p_company: access.companyId }).then(({ data, error }) => {
+      if (!cancelled) setCanInvite(!error && data === true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [access.companyId]);
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (clients ?? []).filter(
@@ -52,6 +71,8 @@ export function ClientsPanel({ access }: { access: BooksAccess }) {
     setDialog(null);
     setAttempt((a) => a + 1);
   }
+
+  const showActions = access.canManageClients || canInvite;
 
   if (failed) {
     return (
@@ -87,7 +108,7 @@ export function ClientsPanel({ access }: { access: BooksAccess }) {
                     <th className="px-4 py-3 text-start">{t('clients.field.phone')}</th>
                     <th className="px-4 py-3 text-start">{t('clients.field.email')}</th>
                     <th className="px-4 py-3 text-start">{t('books.col.status')}</th>
-                    {access.canManageClients && <th className="px-4 py-3"><span className="sr-only">{t('common.edit')}</span></th>}
+                    {showActions && <th className="px-4 py-3"><span className="sr-only">{t('common.edit')}</span></th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ink-100">
@@ -97,9 +118,14 @@ export function ClientsPanel({ access }: { access: BooksAccess }) {
                       <td className="px-4 py-3 text-ink-700" dir="ltr">{c.phone || <span className="text-ink-400">-</span>}</td>
                       <td className="px-4 py-3 text-ink-700" dir="ltr">{c.email || <span className="text-ink-400">-</span>}</td>
                       <td className="px-4 py-3"><ActiveBadge active={c.is_active} /></td>
-                      {access.canManageClients && (
-                        <td className="px-4 py-3 text-end">
-                          <Button variant="ghost" icon={<Pencil className="h-4 w-4" />} onClick={() => setDialog({ client: c })}>{t('common.edit')}</Button>
+                      {showActions && (
+                        <td className="whitespace-nowrap px-4 py-3 text-end">
+                          {canInvite && c.is_active && (
+                            <Button variant="ghost" icon={<KeyRound className="h-4 w-4" />} onClick={() => { setNotice(null); setGiving(c); }}>{t('clientLogins.give')}</Button>
+                          )}
+                          {access.canManageClients && (
+                            <Button variant="ghost" icon={<Pencil className="h-4 w-4" />} onClick={() => setDialog({ client: c })}>{t('common.edit')}</Button>
+                          )}
                         </td>
                       )}
                     </tr>
@@ -118,6 +144,9 @@ export function ClientsPanel({ access }: { access: BooksAccess }) {
                     {c.phone && <p dir="ltr" className="text-sm text-ink-600 rtl:text-end">{c.phone}</p>}
                     {c.email && <p dir="ltr" className="text-sm text-ink-600 rtl:text-end">{c.email}</p>}
                   </div>
+                  {canInvite && c.is_active && (
+                    <Button variant="ghost" aria-label={t('clientLogins.give')} title={t('clientLogins.give')} icon={<KeyRound className="h-4 w-4" />} onClick={() => { setNotice(null); setGiving(c); }} />
+                  )}
                   {access.canManageClients && (
                     <Button variant="ghost" aria-label={t('common.edit')} icon={<Pencil className="h-4 w-4" />} onClick={() => setDialog({ client: c })} />
                   )}
@@ -127,6 +156,24 @@ export function ClientsPanel({ access }: { access: BooksAccess }) {
           </>
         )}
       </Card>
+      {canInvite && <ClientLoginsPanel companyId={access.companyId} reloadKey={loginsKey} />}
+      <ClientLoginDialog
+        client={giving}
+        companyId={access.companyId}
+        onClose={() => setGiving(null)}
+        onInvited={(email) => {
+          setGiving(null);
+          setNotice(t('invite.sent', { email }));
+          setLoginsKey((k) => k + 1);
+        }}
+        onCreated={(creds) => {
+          setGiving(null);
+          setNotice(t('invite.created', { email: creds.email }));
+          setCredentials(creds);
+          setLoginsKey((k) => k + 1);
+        }}
+      />
+      <ShareCredentialsDialog credentials={credentials} onClose={() => setCredentials(null)} />
       <ClientDialog open={!!dialog} companyId={access.companyId} client={dialog?.client ?? null} onClose={() => setDialog(null)} onSaved={onSaved} />
     </div>
   );

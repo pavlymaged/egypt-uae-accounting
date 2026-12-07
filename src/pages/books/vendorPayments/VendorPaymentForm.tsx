@@ -14,6 +14,7 @@ import { money, type BalanceAccount } from '../transfers/transfers';
 import type { Engagement } from '../vendors/vendors';
 import { useVendorPaymentPreview, VendorPaymentPreviewBox, type VendorPreviewInput } from './VendorPaymentPreview';
 import type { VendorPayment } from './vendorPayments';
+import { notifyWorkDone } from '../../work/workSignal';
 
 type FormField = 'engagement' | 'date' | 'client' | 'office' | 'account' | 'currency' | 'rate' | 'notes' | 'link';
 
@@ -170,12 +171,18 @@ export function VendorPaymentForm({ open, access, payment, presetEngagement, eng
     }
     if (next === 'none') {
       setBusy(null);
+      notifyWorkDone(null);
       return onSaved(data, t('payments.savedDraft'));
     }
     const { error: nextError } = await supabase.rpc(next === 'submit' ? 'submit_entry' : 'post_entry', { p_entry: data });
     setBusy(null);
-    if (nextError) return onSaved(data, t('payments.nextRefused', { message: dbErrorText(nextError, t) }), true);
-    onSaved(data, t(next === 'submit' ? 'vendorPayments.done.submitted' : 'vendorPayments.done.posted'));
+    if (nextError) {
+      notifyWorkDone(null);
+      return onSaved(data, t('payments.nextRefused', { message: dbErrorText(nextError, t) }), true);
+    }
+    const doneText = t(next === 'submit' ? 'vendorPayments.done.submitted' : 'vendorPayments.done.posted');
+    onSaved(data, doneText);
+    notifyWorkDone(doneText);
   }
 
   const errorFor = (field: FormField) => (error?.field === field ? error.text : null);

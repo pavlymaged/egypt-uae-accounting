@@ -6,11 +6,12 @@ import { Alert, Card, EmptyState, Spinner } from '../../../components/ui/Feedbac
 import { Field, SelectInput, TextArea, TextInput } from '../../../components/ui/Field';
 import { useI18n } from '../../../i18n/I18nProvider';
 import { todayIn } from '../../../lib/dates';
-import { currencyDecimals, isValidAmount, normalizeAmount } from '../../../lib/money';
+import { currencyDecimals, editableAmount, isValidAmount, normalizeAmount } from '../../../lib/money';
 import { supabase } from '../../../lib/supabase';
 import { dbErrorText } from '../../books/books';
 import type { CostCentre, ItemCode } from '../../books/expenses/expenses';
 import { ItemCodePicker } from '../../books/expenses/ItemCodePicker';
+import { notifyWorkDone } from '../../work/workSignal';
 import { CLAIM_COLUMNS, type MyProject, type SiteClaim } from '../claims';
 import { EngineerScreen } from './EngineerScreen';
 import type { EngineerCompany } from './useEngineerCompany';
@@ -74,7 +75,7 @@ function ClaimForm({ company, claimId }: { company: EngineerCompany; claimId: st
           ? {
               project: existing.project_id,
               date: existing.claim_date,
-              amount: existing.amount ?? '',
+              amount: editableAmount(existing.amount, company.currency),
               category: existing.category ?? '',
               item: existing.item_code === null ? '' : String(existing.item_code),
               description: existing.description ?? '',
@@ -143,6 +144,8 @@ function ClaimForm({ company, claimId }: { company: EngineerCompany; claimId: st
     setBusy(false);
     if (error) return setFormError(dbErrorText(error, t));
     navigate('/my-claims', { state: { sent: true } });
+    // Said after navigating on purpose: when the engineer came from My Work, the app then takes them back there.
+    notifyWorkDone(t('claims.sent'));
   }
 
   return (
