@@ -7,7 +7,7 @@ import { Alert } from '../../components/ui/Feedback';
 import { Field, PasswordInput, TextInput } from '../../components/ui/Field';
 import type { TranslationKey } from '../../i18n/en';
 import { useI18n } from '../../i18n/I18nProvider';
-import { isNetworkError } from '../../lib/errors';
+import { isNetworkError, isSignInServiceError } from '../../lib/errors';
 import { supabase } from '../../lib/supabase';
 import { AuthLayout } from './AuthLayout';
 
@@ -20,12 +20,14 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: TranslationKey; password?: TranslationKey }>({});
   const [formError, setFormError] = useState<TranslationKey | null>(null);
+  const [serviceCode, setServiceCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     clearNotice();
     setFormError(null);
+    setServiceCode('');
     const trimmed = email.trim();
     const next: typeof errors = {};
     if (!trimmed) next.email = 'login.emailRequired';
@@ -40,7 +42,10 @@ export function LoginPage() {
       setSubmitting(false);
       if (isNetworkError(error)) setFormError('common.networkError');
       else if (error.status === 429) setFormError('login.tooMany');
-      else setFormError('login.invalidCredentials');
+      else if (isSignInServiceError(error)) {
+        setServiceCode(error.status ? String(error.status) : '-');
+        setFormError('login.serviceError');
+      } else setFormError('login.invalidCredentials');
     }
   }
 
@@ -57,7 +62,7 @@ export function LoginPage() {
             {notice === 'identity.disabled' && <p>{t('identity.disabledBody')}</p>}
           </Alert>
         )}
-        {formError && <Alert tone="error">{t(formError)}</Alert>}
+        {formError && <Alert tone="error">{t(formError, { code: serviceCode })}</Alert>}
         <Field label={t('login.email')} error={errors.email ? t(errors.email) : null}>
           {(id, describedBy, invalid) => (
             <TextInput
