@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSession } from '../auth/SessionProvider';
 import { LanguageSwitch } from '../components/LanguageSwitch';
+import { TestingBanner } from '../components/TestingBanner';
 import type { TranslationKey } from '../i18n/en';
 import { useI18n } from '../i18n/I18nProvider';
 import { Brand } from '../pages/auth/AuthLayout';
@@ -270,6 +271,7 @@ export function AppShell() {
             <LanguageSwitch />
           </div>
         </header>
+        <TestingBanner />
         <SupportBanner />
         <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <WorkReturn />

@@ -6,7 +6,7 @@ import { forgetWorkSession } from '../pages/work/workView';
 import { STAFF_COLUMNS, type CompanyMembership, type PortalMe, type StaffMember } from '../types';
 
 export type Identity =
-  | { kind: 'staff'; staff: StaffMember; aal2: boolean; hasVerifiedFactor: boolean }
+  | { kind: 'staff'; staff: StaffMember; aal2: boolean; hasVerifiedFactor: boolean; mfaRequired: boolean }
   | { kind: 'company'; memberships: CompanyMembership[] }
   | { kind: 'client'; portal: PortalMe }
   | { kind: 'error' };
@@ -48,6 +48,16 @@ function mustChangePassword(session: Session): boolean {
   return session.user.app_metadata?.must_change_password === true;
 }
 
+// The database decides whether staff must enter the authenticator code: one switch, read by the database gate and by this app.
+// A database that does not have the switch yet means "required" (the safe default). Any other failure is an error, never "not required".
+function readTwoStepRequired(data: unknown, error: { code?: string; message?: string } | null): boolean | null {
+  if (error) {
+    const notInstalled = error.code === 'PGRST202' || /could not find the function/i.test(error.message ?? '');
+    return notInstalled ? true : null;
+  }
+  return data !== false;
+}
+
 async function resolveIdentity(userId: string): Promise<Identity | 'disabled' | 'noAccess'> {
   const staffRes = await supabase.from('staff_members').select(STAFF_COLUMNS).eq('user_id', userId).maybeSingle();
   if (staffRes.error) return { kind: 'error' };
@@ -55,16 +65,20 @@ async function resolveIdentity(userId: string): Promise<Identity | 'disabled' | 
   if (staffRes.data) {
     const staff = staffRes.data as StaffMember;
     if (!staff.is_active) return 'disabled';
-    const [aalRes, factorsRes] = await Promise.all([
+    const [aalRes, factorsRes, requiredRes] = await Promise.all([
       supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
       supabase.auth.mfa.listFactors(),
+      supabase.rpc('two_step_required'),
     ]);
     if (aalRes.error || factorsRes.error) return { kind: 'error' };
+    const mfaRequired = readTwoStepRequired(requiredRes.data, requiredRes.error);
+    if (mfaRequired === null) return { kind: 'error' };
     return {
       kind: 'staff',
       staff,
       aal2: aalRes.data.currentLevel === 'aal2',
       hasVerifiedFactor: factorsRes.data.totp.length > 0,
+      mfaRequired,
     };
   }
 
