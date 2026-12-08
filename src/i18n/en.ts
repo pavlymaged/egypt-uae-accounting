@@ -48,6 +48,7 @@ export const en = {
   'login.passwordRequired': 'Password: enter your password.',
   'login.invalidCredentials': 'Email or password is incorrect. Check both fields and try again.',
   'login.tooMany': 'Too many attempts. Wait a minute, then try again.',
+  'login.serviceError': 'Sign-in is not available right now: the sign-in service refused this app or had an error (code {code}). This is not a problem with your password. Please tell Thalatha.',
 
   'forgot.title': 'Reset your password',
   'forgot.body': 'Enter your email and we will send you a link to choose a new password.',
