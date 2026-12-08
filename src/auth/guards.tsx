@@ -23,7 +23,7 @@ export function RequireApp() {
   if (identity.kind === 'error') return <IdentityErrorPage />;
   // A client never sees a staff or company screen: every such address sends him back to the portal.
   if (identity.kind === 'client') return <Navigate to="/portal" replace />;
-  if (identity.kind === 'staff' && !identity.aal2) {
+  if (identity.kind === 'staff' && identity.mfaRequired && !identity.aal2) {
     return <Navigate to={identity.hasVerifiedFactor ? '/mfa/verify' : '/mfa/setup'} replace state={{ from: location }} />;
   }
   if (identity.kind === 'company' && !activeCompany) {
@@ -47,7 +47,7 @@ export function RequirePendingMfa({ children }: { children: (identity: Extract<I
   const { t } = useI18n();
   if (status === 'loading') return <FullPageSpinner label={t('common.loading')} />;
   if (status === 'signedOut' || !identity) return <Navigate to="/login" replace />;
-  if (identity.kind !== 'staff' || identity.aal2) return <Navigate to={fromPath(location.state)} replace />;
+  if (identity.kind !== 'staff' || identity.aal2 || !identity.mfaRequired) return <Navigate to={fromPath(location.state)} replace />;
   return <>{children(identity)}</>;
 }
 

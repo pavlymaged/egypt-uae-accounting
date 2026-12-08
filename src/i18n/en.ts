@@ -89,6 +89,7 @@ export const en = {
   'mfa.codeFormat': 'Code: enter the 6 digits shown in your authenticator app.',
   'mfa.codeWrong': 'Code: that code is not correct or has expired. Wait for the next code in the app and try again.',
   'mfa.signedInAs': 'Signed in as {email}',
+  'testing.banner': 'Testing mode: the staff authenticator code is switched off. This notice goes away when it is switched back on.',
 
   'identity.disabled': 'This account is disabled',
   'identity.disabledBody': 'Please contact Thalatha if you think this is a mistake.',
